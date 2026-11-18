@@ -13,9 +13,6 @@
           binutils
           clang-tools # for clangd 
           pkg-config # for compile dependency
-
-          # replaces C:\gcc-arm-none-eabi-10.3-2021.10 and comes with all needed libraires
-          gcc-arm-embedded
         ];
 
         # Libraries/headers for the simulator's tigr window layer (X11 + OpenGL)
