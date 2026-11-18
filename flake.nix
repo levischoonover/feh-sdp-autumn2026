@@ -9,7 +9,6 @@
         packages = with pkgs; [
           gcc
           gnumake
-          gdb
           binutils
           clang-tools # for clangd 
           pkg-config # for compile dependency
@@ -19,7 +18,6 @@
         buildInputs = with pkgs; [
           libx11
           libGL
-          libGLU
         ];
       };
     };
