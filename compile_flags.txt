@@ -1,0 +1,8 @@
+-x
+c++
+-std=c++14
+-w
+-I
+simulator_libraries
+-I
+.
