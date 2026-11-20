@@ -9,15 +9,16 @@
         packages = with pkgs; [
           gcc
           gnumake
-          binutils
-          clang-tools # for clangd 
-          pkg-config # for compile dependency
         ];
 
         # Libraries/headers for the simulator's tigr window layer (X11 + OpenGL)
         buildInputs = with pkgs; [
-          libx11
-          libGL
+          binutils
+          clang-tools # for clangd
+          pkg-config # package paths
+          libx11 # x11 support
+          libGL # opengl support
+          pipewire # audio
         ];
       };
     };

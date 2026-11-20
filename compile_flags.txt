@@ -6,3 +6,6 @@ c++
 simulator_libraries
 -I
 .
+-I/nix/store/441afl2yjmqxkr6an8kss7pnrqqh7lq6-pipewire-1.6.11-dev/include/pipewire-0.3
+-I/nix/store/441afl2yjmqxkr6an8kss7pnrqqh7lq6-pipewire-1.6.11-dev/include/spa-0.2
+-D_REENTRANT
