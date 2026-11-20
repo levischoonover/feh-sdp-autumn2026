@@ -1,11 +1,23 @@
-#include "FEHLCD.h"
+#include <FEHLCD.h>
+#include <FEHRandom.h>
+#include <FEHUtility.h>
 
-int main()
-{
-    LCD.WriteLine("Hello World!");
-    while (1) {
+int main() {
+    // seed for rand function
+    Random.Seed();
+    // reset time and grab initial time
+    ResetTime();
+    double lastTime = TimeNow();
+
+    // render loop
+    while (true)
+    {
+        double now = TimeNow();
+        float elasped = now - lastTime;
+        lastTime = now;
+
         LCD.Update();
-        // Never end
     }
+
     return 0;
 }
