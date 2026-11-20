@@ -31,7 +31,7 @@ namespace ReadInput
 
     bool DownArrow()
     {
-        return ReadKey(KEY_RIGHT);
+        return ReadKey(KEY_DOWN);
     }
 
     bool W()
