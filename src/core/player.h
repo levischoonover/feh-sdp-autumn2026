@@ -5,9 +5,14 @@ class Player
 {
     public:
         Player();
-        void UpdatePlayer();
+        void UpdatePlayer(float elasped);
     private:
-        void UpdatePosition();
+        float xPosition = 100;
+        float yPosition = 100;
+        void DrawPlayer();
+        void ErasePlayer();
+        void UpdatePosition(float elasped);
+        void UpdateStatus();
 };
 
 #endif
