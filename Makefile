@@ -4,7 +4,7 @@ ifeq ($(OS),Windows_NT)
     SHELL := CMD
 endif
 
-.PHONY: all clean
+.PHONY: all clean # Always run these targets when requested, even if files named "all" or "clean" exist
 
 all:
 ifeq ($(OS),Windows_NT) 

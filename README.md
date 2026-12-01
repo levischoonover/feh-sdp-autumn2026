@@ -14,3 +14,7 @@ git clone --recurse-submodules https://github.com/levischoonover/feh-sdp-autumn2
 make
 ./bin/game.out
 ```
+
+## Credits
+
+- Pixel art: [Legacy Fantasy Pack](https://anokolisa.itch.io/sidescroller-pixelart-sprites-asset-pack-forest-16x16)
