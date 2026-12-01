@@ -2,55 +2,52 @@
 
 #include "read_input.h"
 
-namespace ReadInput
+bool ReadKey(Key key)
 {
-    bool ReadKey(Key key)
+    if (Keyboard.isPressed(key))
     {
-        if (Keyboard.isPressed(key))
-        {
-            return true;
-        }
-
-        return false;
+        return true;
     }
 
-    bool LeftArrow() 
-    {
-        return ReadKey(KEY_LEFT);
-    }
+    return false;
+}
 
-    bool RightArrow()
-    {
-        return ReadKey(KEY_RIGHT);
-    }
+bool ReadInput::LeftArrow() 
+{
+    return ReadKey(KEY_LEFT);
+}
 
-    bool UpArrow()
-    {
-        return ReadKey(KEY_UP);
-    }
+bool ReadInput::RightArrow()
+{
+    return ReadKey(KEY_RIGHT);
+}
 
-    bool DownArrow()
-    {
-        return ReadKey(KEY_DOWN);
-    }
+bool ReadInput::UpArrow()
+{
+    return ReadKey(KEY_UP);
+}
 
-    bool W()
-    {
-        return ReadKey(KEY_W);
-    }
+bool ReadInput::DownArrow()
+{
+    return ReadKey(KEY_DOWN);
+}
 
-    bool A()
-    {
-        return ReadKey(KEY_A);
-    }
+bool ReadInput::W()
+{
+    return ReadKey(KEY_W);
+}
 
-    bool S()
-    {
-        return ReadKey(KEY_S);
-    }
+bool ReadInput::A()
+{
+    return ReadKey(KEY_A);
+}
 
-    bool D()
-    {
-        return ReadKey(KEY_D);
-    }
-};
+bool ReadInput::S()
+{
+    return ReadKey(KEY_S);
+}
+
+bool ReadInput::D()
+{
+    return ReadKey(KEY_D);
+}
