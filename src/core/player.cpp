@@ -1,7 +1,11 @@
 #include "FEHLCD.h"
-
 #include "src/core/physics.h"
+
 #include "src/core/player.h"
+
+// set hitboxes here
+const float playerWidth = 21.0f;
+const float playerHeight = 21.0f;
 
 Player::Player() 
 {
@@ -10,9 +14,9 @@ Player::Player()
     LCD.FillCircle(xPosition, yPosition, 10);
 }
 
-void Player::UpdatePlayer(float elasped)
+void Player::UpdatePlayer(float& elapsed)
 {
-    UpdatePosition(elasped);
+    UpdatePosition(elapsed);
 }
 
 void Player::DrawPlayer()
@@ -29,11 +33,12 @@ void Player::ErasePlayer()
     LCD.FillCircle(xPosition, yPosition, 10);
 }
 
-void Player::UpdatePosition(float elasped)
+void Player::UpdatePosition(float& elapsed)
 {
     ErasePlayer();
 
-    xPosition += Physics::MoveHorizontal(elasped);
+    xPosition += Physics::MoveHorizontal(elapsed, xPosition, playerWidth);
+    yPosition += Physics::MoveVertical(elapsed, yPosition, playerWidth);
 
     DrawPlayer();
 }

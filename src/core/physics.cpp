@@ -2,26 +2,92 @@
 
 #include "src/core/physics.h"
 
-namespace Physics
+// tune physics here
+const float moveSpeed = 100.0f;
+const float gravity = 500.0f;
+const float jumpStrength = 250.0f;
+
+// screen bounds
+const float screenWidth = 320.0f;
+const float screenHeight = 240.0f;
+
+float Physics::MoveHorizontal(float& elapsed, float currentX, float playerWidth)
 {
-    // currently is just linaer movement, should be changed to some sort of
-    // curve in the future
-    float MoveHorizontal(float elasped)
+    float movement = 0.0f;
+    // center is the position 
+    // which needs to be considered when setting hard bounds
+    float width = playerWidth / 2.0f; 
+    
+    if (ReadInput::LeftArrow() || ReadInput::A())
     {
-        if (ReadInput::LeftArrow() || ReadInput::A())
-        {
-            return -100.0 * elasped;
-        }
-        else if (ReadInput::RightArrow() || ReadInput::D())
-        {
-            return 100.0 * elasped;
-        }
-
-        return 0.0;
+        movement = -moveSpeed * elapsed;
+    }
+    else if (ReadInput::RightArrow() || ReadInput::D())
+    {
+        movement = moveSpeed * elapsed;
     }
 
-    float MoveVertical(float elasped)
+    // left clamp
+    if (currentX + movement < width)
     {
-        // this is a headache idk how to make gravity you got this <3
+        movement = width - currentX;
     }
-};
+        
+    // right clamp
+    if (currentX + movement > screenWidth - width)
+    {
+        movement = screenWidth - width - currentX;
+    }
+        
+    return movement;
+}
+
+float Physics::MoveVertical(float& elapsed, float currentY, float playerHeight)
+{
+    static float verticalVelocity = 0.0f;
+    static bool jumpWasDown = false;
+
+    // center is the position 
+    // which needs to be considered when setting hard bounds
+    float height = playerHeight / 2.0f;
+    float minY = height;
+    float maxY = screenHeight - height;
+
+    bool jumpDown = ReadInput::UpArrow() || ReadInput::W();
+    bool jumpPressed = jumpDown && !jumpWasDown;
+
+    jumpWasDown = jumpDown;
+
+    // can only jump when touching the ground
+    if (currentY >= maxY)
+    {
+        verticalVelocity = 0.0f;
+
+        if (jumpPressed)
+        {
+            verticalVelocity = -jumpStrength;
+        }
+    }
+
+    // apply gravity.
+    verticalVelocity += gravity * elapsed;
+
+    float movement = verticalVelocity * elapsed;
+    float nextY = currentY + movement;
+
+    // top clamp
+    if (nextY < 0.0f)
+    {
+        movement = -currentY;
+        verticalVelocity = 0.0f;
+    }
+
+    // bottom clamp
+    else if (nextY > maxY)
+    {
+        movement = maxY - currentY;
+        verticalVelocity = 0.0f;
+    }
+
+    return movement;
+}

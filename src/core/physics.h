@@ -3,8 +3,8 @@
 
 namespace Physics
 {
-    float MoveHorizontal(float elasped);
-    float MoveVertical(float elasped);
+    float MoveHorizontal(float& elapsed, float currentX, float playerWidth);
+    float MoveVertical(float& elapsed, float currentY, float playerHeight);
 };
 
 #endif
