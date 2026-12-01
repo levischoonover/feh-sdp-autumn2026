@@ -1,1 +1,2 @@
-rules/grass.tmx
+rules/TerrainGrass.tmx
+rules/TerrainBG.tmx

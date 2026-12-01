@@ -39,3 +39,4 @@
 
 # Project specific
 game
+*.tiled-session

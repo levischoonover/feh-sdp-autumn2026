@@ -3,26 +3,26 @@
  <image source="../assets/Assets/Tiles.aseprite" width="400" height="400"/>
  <wangsets>
   <wangset name="Terrain" type="corner" tile="-1">
-   <wangcolor name="Grass" color="#00ff00" tile="-1" probability="1"/>
-   <wangtile tileid="25" wangid="0,0,0,1,0,0,0,0"/>
-   <wangtile tileid="26" wangid="0,0,0,1,0,1,0,0"/>
-   <wangtile tileid="27" wangid="0,0,0,1,0,1,0,0"/>
-   <wangtile tileid="28" wangid="0,0,0,1,0,1,0,0"/>
-   <wangtile tileid="29" wangid="0,0,0,0,0,1,0,0"/>
-   <wangtile tileid="50" wangid="0,1,0,1,0,0,0,0"/>
-   <wangtile tileid="54" wangid="0,0,0,0,0,1,0,1"/>
-   <wangtile tileid="75" wangid="0,1,0,1,0,0,0,0"/>
-   <wangtile tileid="76" wangid="0,1,0,1,0,1,0,1"/>
-   <wangtile tileid="79" wangid="0,0,0,0,0,1,0,1"/>
+   <wangcolor name="Stone" color="#c94f50" tile="-1" probability="1"/>
    <wangtile tileid="80" wangid="0,1,0,0,0,1,0,1"/>
    <wangtile tileid="81" wangid="0,1,0,1,0,0,0,1"/>
-   <wangtile tileid="100" wangid="0,1,0,0,0,0,0,0"/>
-   <wangtile tileid="101" wangid="0,1,0,0,0,0,0,1"/>
-   <wangtile tileid="102" wangid="0,1,0,0,0,0,0,1"/>
-   <wangtile tileid="103" wangid="0,1,0,0,0,0,0,1"/>
-   <wangtile tileid="104" wangid="0,0,0,0,0,0,0,1"/>
-   <wangtile tileid="105" wangid="0,0,0,1,0,1,0,1"/>
-   <wangtile tileid="106" wangid="0,1,0,1,0,1,0,0"/>
+   <wangtile tileid="150" wangid="0,0,0,1,0,0,0,0"/>
+   <wangtile tileid="151" wangid="0,0,0,1,0,1,0,0"/>
+   <wangtile tileid="152" wangid="0,0,0,1,0,1,0,0"/>
+   <wangtile tileid="153" wangid="0,0,0,1,0,1,0,0"/>
+   <wangtile tileid="154" wangid="0,0,0,0,0,1,0,0"/>
+   <wangtile tileid="175" wangid="0,1,0,1,0,0,0,0"/>
+   <wangtile tileid="179" wangid="0,0,0,0,0,1,0,1"/>
+   <wangtile tileid="200" wangid="0,1,0,1,0,0,0,0"/>
+   <wangtile tileid="201" wangid="0,1,0,1,0,1,0,1"/>
+   <wangtile tileid="204" wangid="0,0,0,0,0,1,0,1"/>
+   <wangtile tileid="225" wangid="0,1,0,0,0,0,0,0"/>
+   <wangtile tileid="226" wangid="0,1,0,0,0,0,0,1"/>
+   <wangtile tileid="227" wangid="0,1,0,0,0,0,0,1"/>
+   <wangtile tileid="228" wangid="0,1,0,0,0,0,0,1"/>
+   <wangtile tileid="229" wangid="0,0,0,0,0,0,0,1"/>
+   <wangtile tileid="277" wangid="0,0,0,1,0,1,0,1"/>
+   <wangtile tileid="278" wangid="0,1,0,1,0,1,0,0"/>
   </wangset>
  </wangsets>
 </tileset>
