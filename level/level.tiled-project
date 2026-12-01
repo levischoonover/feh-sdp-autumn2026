@@ -1,5 +1,5 @@
 {
-    "automappingRulesFile": "",
+    "automappingRulesFile": "rules/rules.txt",
     "commands": [
     ],
     "compatibilityVersion": 1100,

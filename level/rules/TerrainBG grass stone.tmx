@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="30" height="20" tilewidth="16" tileheight="16" infinite="1" nextlayerid="14" nextobjectid="1">
- <tileset firstgid="1" source="../../tilesets/Tiles.tsx"/>
+ <tileset firstgid="1" source="../tilesets/Tiles.tsx"/>
  <tileset firstgid="626" source=":/automap-tiles.tsx"/>
  <layer id="1" name="input1_Terrain" width="30" height="20">
   <data encoding="csv">
