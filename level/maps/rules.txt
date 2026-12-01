@@ -1,2 +1,4 @@
-rules/TerrainGrass.tmx
+rules/TerrainFG.tmx
 rules/TerrainBG.tmx
+rules/TerrainBG grass stone.tmx
+rules/TerrainBG2.tmx

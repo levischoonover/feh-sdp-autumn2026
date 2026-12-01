@@ -24,5 +24,35 @@
    <wangtile tileid="277" wangid="0,0,0,1,0,1,0,1"/>
    <wangtile tileid="278" wangid="0,1,0,1,0,1,0,0"/>
   </wangset>
+  <wangset name="Background" type="corner" tile="-1">
+   <wangcolor name="BGStone" color="#8173ff" tile="-1" probability="1"/>
+   <wangcolor name="BGLeaves" color="#00ff00" tile="-1" probability="1"/>
+   <wangtile tileid="254" wangid="0,1,0,0,0,1,0,1"/>
+   <wangtile tileid="255" wangid="0,1,0,1,0,0,0,1"/>
+   <wangtile tileid="256" wangid="0,0,0,1,0,0,0,0"/>
+   <wangtile tileid="257" wangid="0,0,0,1,0,1,0,0"/>
+   <wangtile tileid="258" wangid="0,0,0,0,0,1,0,0"/>
+   <wangtile tileid="279" wangid="0,0,0,1,0,1,0,1"/>
+   <wangtile tileid="280" wangid="0,1,0,1,0,1,0,0"/>
+   <wangtile tileid="281" wangid="0,1,0,1,0,0,0,0"/>
+   <wangtile tileid="282" wangid="0,1,0,1,0,1,0,1"/>
+   <wangtile tileid="283" wangid="0,0,0,0,0,1,0,1"/>
+   <wangtile tileid="300" wangid="0,2,0,0,0,2,0,2"/>
+   <wangtile tileid="301" wangid="0,2,0,2,0,0,0,2"/>
+   <wangtile tileid="306" wangid="0,1,0,0,0,0,0,0"/>
+   <wangtile tileid="307" wangid="0,1,0,0,0,0,0,1"/>
+   <wangtile tileid="308" wangid="0,0,0,0,0,0,0,1"/>
+   <wangtile tileid="325" wangid="0,0,0,2,0,2,0,2"/>
+   <wangtile tileid="326" wangid="0,2,0,2,0,2,0,0"/>
+   <wangtile tileid="350" wangid="0,0,0,2,0,0,0,0"/>
+   <wangtile tileid="351" wangid="0,0,0,2,0,2,0,0"/>
+   <wangtile tileid="352" wangid="0,0,0,0,0,2,0,0"/>
+   <wangtile tileid="375" wangid="0,2,0,2,0,0,0,0"/>
+   <wangtile tileid="376" wangid="0,2,0,2,0,2,0,2"/>
+   <wangtile tileid="377" wangid="0,0,0,0,0,2,0,2"/>
+   <wangtile tileid="400" wangid="0,2,0,0,0,0,0,0"/>
+   <wangtile tileid="401" wangid="0,2,0,0,0,0,0,2"/>
+   <wangtile tileid="402" wangid="0,0,0,0,0,0,0,2"/>
+  </wangset>
  </wangsets>
 </tileset>
