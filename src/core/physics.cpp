@@ -44,6 +44,8 @@ float Physics::MoveHorizontal(float& elapsed, float currentX, float playerWidth)
 
 float Physics::MoveVertical(float& elapsed, float currentY, float playerHeight)
 {
+    // persistent variables still scoped to this function
+    // that way edge detection and velocity are retained
     static float verticalVelocity = 0.0f;
     static bool jumpWasDown = false;
 
@@ -53,9 +55,10 @@ float Physics::MoveVertical(float& elapsed, float currentY, float playerHeight)
     float minY = height;
     float maxY = screenHeight - height;
 
+    // edge detection so player needs to press again to jump
+    // not relevant for the horizontal movement
     bool jumpDown = ReadInput::UpArrow() || ReadInput::W();
     bool jumpPressed = jumpDown && !jumpWasDown;
-
     jumpWasDown = jumpDown;
 
     // can only jump when touching the ground
