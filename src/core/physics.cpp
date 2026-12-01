@@ -1,6 +1,6 @@
-#include "src/core/read_input.h"
+#include "read_input.h"
 
-#include "src/core/physics.h"
+#include "physics.h"
 
 // tune physics here
 const float moveSpeed = 100.0f;

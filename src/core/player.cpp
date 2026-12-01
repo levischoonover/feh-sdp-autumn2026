@@ -1,7 +1,7 @@
 #include "FEHLCD.h"
-#include "src/core/physics.h"
+#include "physics.h"
 
-#include "src/core/player.h"
+#include "player.h"
 
 // set hitboxes here
 const float playerWidth = 21.0f;

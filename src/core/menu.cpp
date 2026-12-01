@@ -1,4 +1,4 @@
-#include "src/core/menu.h"
+#include "menu.h"
 
 void Menu::MainMenu()
 {
