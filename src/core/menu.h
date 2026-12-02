@@ -1,17 +1,6 @@
 #ifndef MENU_H
 #define MENU_H
 
-// Start-up menu system for the simulator.
-//
-// Menu::MainMenu() is the only entry point: it draws the main menu, waits for
-// a touch (mouse click), and dispatches to the page the user chose. Every page
-// draws itself, handles its own touch input, and returns here when the user
-// presses BACK. The loop repeats until the user presses QUIT, which closes the
-// program (closing the simulator window does the same thing).
-//
-// Nothing in this module touches the game engine: the pages are plain boxes
-// with text, drawn only with the FEHLCD drawing/touch API.
-
 namespace Menu {
 
 // Draws the main menu and keeps re-offering it until the user quits.

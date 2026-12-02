@@ -284,6 +284,8 @@ void Menu::MainMenu()
 {
     while (true) 
     {
+        bool playing = false;
+
         const int choice = RunPage(MAIN_MENU_BOXES, MAIN_MENU_BOX_COUNT, [] {
             DrawPageFrame();
             DrawPageTitle("PLATFORMER");
@@ -296,6 +298,7 @@ void Menu::MainMenu()
         switch (choice) {
             case 0: Menu::PlayOption();
             {
+                playing = true;
                 break;
             }      
             case 1: Menu::StatisticPage();
@@ -312,6 +315,11 @@ void Menu::MainMenu()
             }  
             default: Menu::QuitOption();     
         }
+
+        if (playing == true)
+        {
+            break;
+        }
     }
 }
 
@@ -319,13 +327,13 @@ void Menu::MainMenu()
 // replace the box drawn here with the game's own drawing and input code
 void Menu::PlayOption()
 {
-    RunPage(&BACK_ONLY, 1, [] {
-        DrawPageFrame();
-        DrawPageTitle("PLAY GAME");
-        DrawButton(PLAY_PLACEHOLDER, false);          // "Play game here"
-        WriteCenteredLine("GAME PLAY APPEARS HERE", 160, GRAY);
-        DrawButton(BACK_ONLY, false);                 // the bar that goes back
-    });
+    // RunPage(&BACK_ONLY, 1, [] {
+    //     DrawPageFrame();
+    //     DrawPageTitle("PLAY GAME");
+    //     DrawButton(PLAY_PLACEHOLDER, false);          // "Play game here"
+    //     WriteCenteredLine("GAME PLAY APPEARS HERE", 160, GRAY);
+    //     DrawButton(BACK_ONLY, false);                 // the bar that goes back
+    // });
 }
 
 // the statistics table with its placeholder values.

@@ -6,8 +6,6 @@
 #include "core/level.h"
 
 int main() {
-    Menu::MainMenu(); // instantly block for menu SDP 4 demo
-
     constexpr unsigned long ms_per_tick = 5; // 200 tps
 
     // reset time and grab initial time
@@ -17,6 +15,8 @@ int main() {
 
     Player player{};
     Level level{}; // Load level
+
+    Menu::MainMenu();
 
     // Game loop
     while (true)
