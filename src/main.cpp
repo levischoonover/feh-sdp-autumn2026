@@ -14,8 +14,13 @@ int main() {
     auto lastTime = TimeNowMSec();
     unsigned long elapsed = 0;
 
-    Player player{};
     Level level{}; // Load level
+    Player player{level};
+    constexpr Coords camera_acceleration{0.02, 0.008};
+    constexpr Coords camera_offset{0, -15};
+    constexpr Coords camera_diff_factor{0.15, 0.15};
+    Coords camera_last_diff{0, 0};
+    Coords camera{player.position.x - LCD_WIDTH / 2 + camera_offset.x, player.position.y - LCD_HEIGHT / 2 + camera_offset.y};
 
     Menu::MainMenu();
 
@@ -30,20 +35,23 @@ int main() {
 
         // Tick
         while (elapsed >= ms_per_tick) {
-            player.tick(); // If you want to pass elapsed here you can but im lazy lol
+            player.tick(level); // If you want to pass elapsed here you can but im lazy lol
             elapsed -= ms_per_tick;
         }
 
         // Draw
+        const Coords camera_target{
+            player.position.x - LCD_WIDTH / 2 + camera_offset.x,
+            player.position.y - LCD_HEIGHT / 2 + camera_offset.y
+        };
+        camera.x += (camera_target.x - camera.x) * camera_acceleration.x + camera_last_diff.x * camera_diff_factor.x;
+        camera.y += (camera_target.y - camera.y) * camera_acceleration.y + camera_last_diff.y * camera_diff_factor.y;
+        camera_last_diff = {camera_target.x - camera.x, camera_target.y - camera.y};
         LCD.Clear();
-        player.draw();
-        level.draw({300, 300});
-        LCD.Update();        
-        
-        if (Keyboard.isPressed(KEY_ESCAPE))
-        {
-            Menu::PauseMenu();
-        }
+        level.draw(camera);
+        player.draw(camera);
+        LCD.Update();
+
+        if (Keyboard.isPressed(KEY_ESCAPE)) Menu::PauseMenu();
     }
-    
 }

@@ -13,6 +13,14 @@ void load_fail() {
     Sleep(999999999);
 }
 
+template <typename T>
+bool in_vector(std::vector<T> v, T x) {
+    for (T y : v) {
+        if (x == y) return true;
+    }
+    return false;
+}
+
 Level::Level()
 {
     // Load level
@@ -23,22 +31,7 @@ Level::Level()
     pugi::xml_node map_node = doc.child("map");
     tile_size = map_node.attribute("tilewidth").as_int();
 
-    // Process level file
-    for (pugi::xml_node layer_node = map_node.child("layer"); layer_node; layer_node = layer_node.next_sibling("layer")) {
-        map_width = layer_node.attribute("width").as_int();
-        const std::string layer_text = layer_node.child("data").text().get();
-        // Process text (separated by commas) into layer vector
-        std::vector<int> layer;
-        size_t idx_start = 0;
-        size_t idx_end = layer_text.find(',');
-        while (idx_end != std::string::npos) {
-            layer.push_back(std::stoi(layer_text.substr(idx_start, idx_end - idx_start)));
-            idx_start = idx_end + 1;
-            idx_end = layer_text.find(',', idx_start);
-        }
-        layer.push_back(std::stoi(layer_text.substr(idx_start)));
-        layers.push_back(std::move(layer)); // we wont need layer anymore
-    }
+    std::vector<int> platform_tiles;
 
     // Get tileset information
     for (pugi::xml_node tileset_node = map_node.child("tileset"); tileset_node; tileset_node = tileset_node.next_sibling("tileset")) {
@@ -53,12 +46,54 @@ Level::Level()
         if (!ts_result) load_fail();
         pugi::xml_node ts_node = ts_doc.child("tileset");
 
-        // Load PNG from filename in tileset file (that's all we need it for)
+        // Load PNG from filename in tileset file
         pugi::xml_node property_pngname = ts_node.child("properties").find_child_by_attribute("property", "name", "pngname");
         tileset.tigr = tigrLoadImage((std::string("bin/assets/") + property_pngname.attribute("value").value()).c_str());
 
         // Append tileset
         tilesets.push_back(tileset);
+
+        // Scan for tiles with collision: platform
+        for (pugi::xml_node tile_node = ts_node.child("tile"); tile_node; tile_node = tile_node.next_sibling("tile")) {
+            const std::string collision = tile_node.child("properties")
+                .find_child_by_attribute("property", "name", "collision")
+                .attribute("value").value();
+            if (collision == "platform") platform_tiles.push_back(tile_node.attribute("id").as_int() + tileset.first_gid);
+        }
+    }
+
+    // Process level file
+    for (pugi::xml_node layer_node = map_node.child("layer"); layer_node; layer_node = layer_node.next_sibling("layer")) {
+        map_width = layer_node.attribute("width").as_int();
+        const std::string layer_text = layer_node.child("data").text().get();
+        // Process text (separated by commas) into layer vector
+        std::vector<int> layer;
+        size_t idx_start = 0;
+        size_t idx_end = layer_text.find(',');
+        while (idx_end != std::string::npos) {
+            const int tile_id = std::stoi(layer_text.substr(idx_start, idx_end - idx_start));
+            layer.push_back(tile_id);
+            idx_start = idx_end + 1;
+            idx_end = layer_text.find(',', idx_start);
+
+            // Add appropriate type to platform_tiles
+            // Only on the terrain layer
+            if (std::string(layer_node.attribute("name").value()) == "Terrain") {
+                terrain_type.push_back(tile_id == 0 ? Collision::None : in_vector(platform_tiles, tile_id) ? Collision::Platform : Collision::Block);
+            }
+        }
+        layer.push_back(std::stoi(layer_text.substr(idx_start)));
+        layers.push_back(std::move(layer)); // we wont need layer anymore so std::move
+    }
+
+    // Get spawn point
+    for (pugi::xml_node objectgroup_node = map_node.child("objectgroup"); objectgroup_node; objectgroup_node = objectgroup_node.next_sibling("objectgroup")) {
+        pugi::xml_node start_obj = objectgroup_node.find_child_by_attribute("object", "name", "Start");
+        if (start_obj) {
+            player_spawn.x = start_obj.attribute("x").as_int();
+            player_spawn.y = start_obj.attribute("y").as_int();
+            break;
+        }
     }
 
 }
