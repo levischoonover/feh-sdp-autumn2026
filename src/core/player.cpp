@@ -3,19 +3,29 @@
 
 #include "player.h"
 
+constexpr double EPSILON = 0.000001;
+
 
 // Constructor
-Player::Player(const Level& level) : position{level.player_spawn}
+Player::Player(const Level& level) : position{level.player_spawn.x, level.player_spawn.y - size.y} // Starting position
 {
 }
 
 void Player::tick(const Level& level)
 {
 
+    // Lambda for checking tile type at position
+    auto tile_at_coords = [&level](const Coords &coords) {
+        int idx = static_cast<int>(coords.x) / level.tile_size + static_cast<int>(coords.y) / level.tile_size * level.map_width;
+        if (idx < 0 || idx >= level.terrain_type.size() || coords.x < 0 || coords.y < 0 || coords.x > level.map_width * level.tile_size) return Collision::None;
+        return level.terrain_type[idx];
+    };
+
     // Get keyboard input
     const bool input_left = Keyboard.isPressed(KEY_LEFT) || Keyboard.isPressed(KEY_A);
     const bool input_right = Keyboard.isPressed(KEY_RIGHT) || Keyboard.isPressed(KEY_D);
     const bool input_up = Keyboard.isPressed(KEY_UP) || Keyboard.isPressed(KEY_W);
+    // const bool input_down = Keyboard.isPressed(KEY_DOWN) || Keyboard.isPressed(KEY_S);
 
     // Update velocity according to keyboard input
     // The keyboard input is cached between frames
@@ -32,34 +42,45 @@ void Player::tick(const Level& level)
     }
     if (!input_up) up_input_consumed = false;
 
-    // Move according to velocity
+    // Move in X direction and check for collisions
     position.x += velocity.x;
-    position.y += velocity.y;
-
-    // Check for collisions
-    on_ground = false;
-    if (position.x < 0) {
-        position.x = 0;
-        velocity.x = 0;
-    } else if (position.x + size.x > LCD_WIDTH) {
-        position.x = LCD_WIDTH - size.x;
+    const double x1 = position.x + EPSILON;
+    const double x2 = position.x + size.x - EPSILON;
+    const double y1 = position.y + EPSILON;
+    const double y2 = position.y + size.y - EPSILON;
+    if (velocity.x > 0 && (tile_at_coords({x2, y1}) == Collision::Block || tile_at_coords({x2, y2}) == Collision::Block)) { // Check upper right, lower right corner
+        position.x = static_cast<int>(position.x + size.x) / level.tile_size * level.tile_size - size.x;
         velocity.x = 0;
     }
-    if (position.y < 0) {
-        position.y = 0;
-        velocity.y = 0;
-    } else if (position.y + size.y > LCD_HEIGHT) {
-        position.y = LCD_HEIGHT - size.y;
+    if (velocity.x < 0 && (tile_at_coords({x1, y1}) == Collision::Block || tile_at_coords({x1, y2}) == Collision::Block)) { // Check upper left, lower left corner
+        position.x = (static_cast<int>(position.x) / level.tile_size + 1) * level.tile_size;
+        velocity.x = 0;
+    }
+
+    // Move in Y direction and check for collisions
+    on_ground = false;
+    position.y += velocity.y;
+    const double x1b = position.x + EPSILON;
+    const double x2b = position.x + size.x - EPSILON;
+    const double y1b = position.y + EPSILON;
+    const double y2b = position.y + size.y - EPSILON;
+    if (velocity.y > 0 && (tile_at_coords({x1b, y2b}) != Collision::None || tile_at_coords({x2b, y2b}) != Collision::None)) { // Check lower left, lower right corner
+        // Falling down may collide with platforms
+        position.y = static_cast<int>(position.y + size.y) / level.tile_size * level.tile_size - size.y;
         velocity.y = 0;
         on_ground = true;
+    }
+    if (velocity.y < 0 && (tile_at_coords({x1b, y1b}) == Collision::Block || tile_at_coords({x2b, y1b}) == Collision::Block)) { // Check upper left, upper right corner
+        position.y = static_cast<int>(position.y + size.y) / level.tile_size * level.tile_size;
+        velocity.y = 0;
     }
 
 
 
 }
 
-void Player::draw() const
+void Player::draw(const Coords& camera) const
 {
     LCD.SetFontColor(RED);
-    LCD.FillRectangle(position.x, position.y, size.x, size.y);
+    LCD.FillRectangle(position.x - camera.x, position.y - camera.y, size.x, size.y);
 }

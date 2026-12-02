@@ -9,9 +9,9 @@ class Player
     public:
         Player(const Level& level);
         void tick(const Level& level);
-        void draw() const; // const: drawing does not modify member variables
-    private:
+        void draw(const Coords& camera) const; // const: drawing does not modify member variables
         Coords position;
+    private:
         Coords velocity{0, 0};
         bool up_input_consumed = false;
         bool on_ground = false;
@@ -23,7 +23,7 @@ class Player
         static constexpr double gravity = 0.05;
         static constexpr double gravity_mult_input_held = 0.8;
         static constexpr double gravity_mult_input_released = 2;
-        static constexpr double jump_strength = 1.9;
+        static constexpr double jump_strength = 2.1;
 };
 
 #endif

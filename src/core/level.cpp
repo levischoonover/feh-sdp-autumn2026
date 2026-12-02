@@ -58,7 +58,7 @@ Level::Level()
             const std::string collision = tile_node.child("properties")
                 .find_child_by_attribute("property", "name", "collision")
                 .attribute("value").value();
-            if (collision == "platform") platform_tiles.push_back(tile_node.attribute("id").as_int());
+            if (collision == "platform") platform_tiles.push_back(tile_node.attribute("id").as_int() + tileset.first_gid);
         }
     }
 

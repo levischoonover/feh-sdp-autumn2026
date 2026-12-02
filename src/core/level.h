@@ -25,8 +25,8 @@ class Level
         int map_width; // in tiles
         std::vector<Collision> terrain_type;
         Coords player_spawn{};
-    private:
         int tile_size; // in pixels
+    private:
         std::vector<std::vector<int>> layers;
         std::vector<Tileset> tilesets;
 };
