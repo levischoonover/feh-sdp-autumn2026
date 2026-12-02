@@ -4,6 +4,121 @@
   <property name="pngname" value="Tiles.png"/>
  </properties>
  <image source="../assets/Assets/Tiles.aseprite" width="400" height="400"/>
+ <tile id="37">
+  <properties>
+   <property name="collision" propertytype="collision" value="platform"/>
+  </properties>
+ </tile>
+ <tile id="84">
+  <properties>
+   <property name="collision" propertytype="collision" value="platform"/>
+  </properties>
+ </tile>
+ <tile id="87">
+  <properties>
+   <property name="collision" propertytype="collision" value="platform"/>
+  </properties>
+ </tile>
+ <tile id="137">
+  <properties>
+   <property name="collision" propertytype="collision" value="platform"/>
+  </properties>
+ </tile>
+ <tile id="155">
+  <properties>
+   <property name="collision" propertytype="collision" value="platform"/>
+  </properties>
+ </tile>
+ <tile id="156">
+  <properties>
+   <property name="collision" propertytype="collision" value="platform"/>
+  </properties>
+ </tile>
+ <tile id="157">
+  <properties>
+   <property name="collision" propertytype="collision" value="platform"/>
+  </properties>
+ </tile>
+ <tile id="187">
+  <properties>
+   <property name="collision" propertytype="collision" value="platform"/>
+  </properties>
+ </tile>
+ <tile id="188">
+  <properties>
+   <property name="collision" propertytype="collision" value="platform"/>
+  </properties>
+ </tile>
+ <tile id="231">
+  <properties>
+   <property name="collision" propertytype="collision" value="platform"/>
+  </properties>
+ </tile>
+ <tile id="232">
+  <properties>
+   <property name="collision" propertytype="collision" value="platform"/>
+  </properties>
+ </tile>
+ <tile id="233">
+  <properties>
+   <property name="collision" propertytype="collision" value="platform"/>
+  </properties>
+ </tile>
+ <tile id="285">
+  <properties>
+   <property name="collision" propertytype="collision" value="platform"/>
+  </properties>
+ </tile>
+ <tile id="286">
+  <properties>
+   <property name="collision" propertytype="collision" value="platform"/>
+  </properties>
+ </tile>
+ <tile id="287">
+  <properties>
+   <property name="collision" propertytype="collision" value="platform"/>
+  </properties>
+ </tile>
+ <tile id="288">
+  <properties>
+   <property name="collision" propertytype="collision" value="platform"/>
+  </properties>
+ </tile>
+ <tile id="289">
+  <properties>
+   <property name="collision" propertytype="collision" value="platform"/>
+  </properties>
+ </tile>
+ <tile id="406">
+  <properties>
+   <property name="collision" propertytype="collision" value="platform"/>
+  </properties>
+ </tile>
+ <tile id="407">
+  <properties>
+   <property name="collision" propertytype="collision" value="platform"/>
+  </properties>
+ </tile>
+ <tile id="517">
+  <properties>
+   <property name="collision" propertytype="collision" value="platform"/>
+  </properties>
+ </tile>
+ <tile id="518">
+  <properties>
+   <property name="collision" propertytype="collision" value="platform"/>
+  </properties>
+ </tile>
+ <tile id="519">
+  <properties>
+   <property name="collision" propertytype="collision" value="platform"/>
+  </properties>
+ </tile>
+ <tile id="520">
+  <properties>
+   <property name="collision" propertytype="collision" value="platform"/>
+  </properties>
+ </tile>
  <wangsets>
   <wangset name="Terrain" type="corner" tile="-1">
    <wangcolor name="Stone" color="#c94f50" tile="-1" probability="1"/>

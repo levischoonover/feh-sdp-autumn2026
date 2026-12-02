@@ -13,8 +13,8 @@ int main() {
     auto lastTime = TimeNowMSec();
     unsigned long elapsed = 0;
 
-    Player player{};
     Level level{}; // Load level
+    Player player{level};
 
     // Game loop
     while (true)
@@ -27,7 +27,7 @@ int main() {
 
         // Tick
         while (elapsed >= ms_per_tick) {
-            player.tick(); // If you want to pass elapsed here you can but im lazy lol
+            player.tick(level); // If you want to pass elapsed here you can but im lazy lol
             elapsed -= ms_per_tick;
         }
 

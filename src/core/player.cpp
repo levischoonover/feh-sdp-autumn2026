@@ -5,11 +5,11 @@
 
 
 // Constructor
-Player::Player() : position{100, 100}
+Player::Player(const Level& level) : position{level.player_spawn}
 {
 }
 
-void Player::tick()
+void Player::tick(const Level& level)
 {
 
     // Get keyboard input

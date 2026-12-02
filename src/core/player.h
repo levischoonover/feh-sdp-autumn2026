@@ -2,12 +2,13 @@
 #define PLAYER_H
 
 #include "types.h"
+#include "level.h"
 
 class Player 
 {
     public:
-        Player();
-        void tick();
+        Player(const Level& level);
+        void tick(const Level& level);
         void draw() const; // const: drawing does not modify member variables
     private:
         Coords position;

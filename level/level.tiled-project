@@ -10,5 +10,15 @@
     "properties": [
     ],
     "propertyTypes": [
+        {
+            "id": 1,
+            "name": "collision",
+            "storageType": "string",
+            "type": "enum",
+            "values": [
+                "platform"
+            ],
+            "valuesAsFlags": false
+        }
     ]
 }
