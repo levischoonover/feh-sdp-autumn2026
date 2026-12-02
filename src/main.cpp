@@ -2,9 +2,11 @@
 #include <FEHUtility.h>
 
 #include "core/player.h"
+#include "core/types.h"
+#include "core/level.h"
 
 int main() {
-    constexpr unsigned long ms_per_tick = 5;
+    constexpr unsigned long ms_per_tick = 5; // 200 tps
 
     // reset time and grab initial time
     ResetTime();
@@ -12,6 +14,7 @@ int main() {
     unsigned long elapsed = 0;
 
     Player player{};
+    Level level{}; // Load level
 
     // Game loop
     while (true)
@@ -31,6 +34,7 @@ int main() {
         // Draw
         LCD.Clear();
         player.draw();
+        level.draw({300, 300});
         LCD.Update();
     }
 }

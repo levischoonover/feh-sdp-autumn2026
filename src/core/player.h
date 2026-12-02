@@ -1,11 +1,7 @@
 #ifndef PLAYER_H
 #define PLAYER_H
 
-struct Coords
-{
-    double x;
-    double y;
-};
+#include "types.h"
 
 class Player 
 {
