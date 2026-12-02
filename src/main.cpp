@@ -1,11 +1,13 @@
 #include <FEHLCD.h>
 #include <FEHUtility.h>
 
+#include "core/menu.h"
 #include "core/player.h"
-#include "core/types.h"
 #include "core/level.h"
 
 int main() {
+    Menu::MainMenu(); // instantly block for menu SDP 4 demo
+
     constexpr unsigned long ms_per_tick = 5; // 200 tps
 
     // reset time and grab initial time

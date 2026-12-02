@@ -2,6 +2,7 @@
 #define LEVEL_H
 
 #include <vector>
+#include <tigr.h>
 
 #include "types.h"
 

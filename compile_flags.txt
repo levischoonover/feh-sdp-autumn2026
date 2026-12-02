@@ -3,7 +3,9 @@ c++
 -std=c++14
 -w
 -I
-simulator_libraries
+./lib/simulator_libraries
+-I
+./lib/pugixml/src
 -I
 .
 -I/nix/store/441afl2yjmqxkr6an8kss7pnrqqh7lq6-pipewire-1.6.11-dev/include/pipewire-0.3
