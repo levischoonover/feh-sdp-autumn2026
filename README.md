@@ -15,6 +15,10 @@ make
 ./bin/game.out
 ```
 
+## Style guideline
+
+- Use snake_case
+
 ## Credits
 
 - Pixel art: [Legacy Fantasy Pack](https://anokolisa.itch.io/sidescroller-pixelart-sprites-asset-pack-forest-16x16)

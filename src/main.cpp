@@ -1,29 +1,36 @@
 #include <FEHLCD.h>
-#include <FEHRandom.h>
 #include <FEHUtility.h>
 
 #include "core/player.h"
 
 int main() {
-    // seed for rand function
-    Random.Seed();
+    constexpr unsigned long ms_per_tick = 5;
+
     // reset time and grab initial time
     ResetTime();
-    double lastTime = TimeNow();
+    auto lastTime = TimeNowMSec();
+    unsigned long elapsed = 0;
 
-    Player player = Player();
+    Player player{};
 
-    // render loop
+    // Game loop
     while (true)
     {
-        double now = TimeNow();
-        float elasped = now - lastTime;
+        // Update time
+        const auto now = TimeNowMSec();
+        elapsed += now - lastTime;
+        elapsed = elapsed > 50 ? 50 : elapsed;
         lastTime = now;
 
-        player.UpdatePlayer(elasped);
+        // Tick
+        while (elapsed >= ms_per_tick) {
+            player.tick(); // If you want to pass elapsed here you can but im lazy lol
+            elapsed -= ms_per_tick;
+        }
 
+        // Draw
+        LCD.Clear();
+        player.draw();
         LCD.Update();
     }
-
-    return 0;
 }
