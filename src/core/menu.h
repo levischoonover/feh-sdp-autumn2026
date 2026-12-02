@@ -6,9 +6,13 @@ namespace Menu {
 // Draws the main menu and keeps re-offering it until the user quits.
 void MainMenu();
 
+void PauseMenu();
+
 // Page reached by pressing the PLAY GAME box: shows the "Play game here"
 // placeholder plus a BACK box.
 void PlayOption();
+
+void ResumeOption();
 
 // Page reached by pressing STATISTICS: lists the statistics table using
 // hard-coded placeholder values plus a BACK box.

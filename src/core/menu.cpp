@@ -89,6 +89,7 @@ namespace {
 
     const int CONTENT_Y = 40;                         // y of the first page text row
     const int MAIN_MENU_BOX_COUNT = 5;                // how many boxes on main menu
+    const int PAUSE_MENU_BOX_COUNT = 2;               // how many boxes on the pause menu
 
     struct Button {
         int x, y, width, height;
@@ -274,9 +275,46 @@ namespace {
         { BOX_X, MENU_ROW_3, BOX_W, BOX_H, "CREDITS" },
         { BOX_X, BAR_Y,      BOX_W, BAR_H, "QUIT" },
     };
+
+    const Button PAUSE_MENU_BOXES[] ={
+        { BOX_X, MENU_ROW_0, BOX_W, BOX_H, "RESUME" },
+        { BOX_X, MENU_ROW_1, BOX_W, BOX_H, "BACK" },
+    };
     
     // a content page with a single full-width BACK bar mainly for mock up
     const Button BACK_ONLY = { BOX_X, BAR_Y, BOX_W, BAR_H, "BACK" };
+}
+
+void Menu::PauseMenu()
+{
+    while (true) 
+    {
+        bool playing = false;
+
+        const int choice = RunPage(PAUSE_MENU_BOXES, PAUSE_MENU_BOX_COUNT, [] {
+            DrawPageFrame();
+            DrawPageTitle("PAUSE MENU");
+            for (int i = 0; i < PAUSE_MENU_BOX_COUNT; ++i) \
+            {
+                DrawButton(PAUSE_MENU_BOXES[i], false);
+            }
+        });
+
+        switch (choice) {
+            case 0: Menu::ResumeOption();
+            {
+                playing = true;
+                break;
+            }
+            default: Menu::MainMenu();
+            playing = true;  
+        }
+
+        if (playing == true)
+        {
+            break;
+        }
+    }
 }
 
 // Draws the main menu and keeps offering it until the user chooses QUIT.
@@ -327,13 +365,13 @@ void Menu::MainMenu()
 // replace the box drawn here with the game's own drawing and input code
 void Menu::PlayOption()
 {
-    // RunPage(&BACK_ONLY, 1, [] {
-    //     DrawPageFrame();
-    //     DrawPageTitle("PLAY GAME");
-    //     DrawButton(PLAY_PLACEHOLDER, false);          // "Play game here"
-    //     WriteCenteredLine("GAME PLAY APPEARS HERE", 160, GRAY);
-    //     DrawButton(BACK_ONLY, false);                 // the bar that goes back
-    // });
+
+}
+
+// stub
+void Menu::ResumeOption()
+{
+
 }
 
 // the statistics table with its placeholder values.
