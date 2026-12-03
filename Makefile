@@ -28,15 +28,17 @@ ifeq ($(OS),Windows_NT)
 	@if exist bin rmdir /S /Q bin
 	@mkdir bin\assets
 	@move /Y lib\game.exe bin\game.exe
-	@xcopy level\assets\* bin\assets /E /I /Y
+	@xcopy level\assets bin\assets /E /I /Y
 	@xcopy level\maps bin\maps /E /I /Y
+	@xcopy level\sounds bin\sounds /E /I /Y
 	@xcopy level\tilesets bin\tilesets /E /I /Y
 else
 	@cd $(LIBRARYREPO) && $(MAKE) STUDENT_CPP_FILES="$(BUILD_SOURCES)" INC_DIRS="$(BUILD_INCLUDES)"
 	@rm -rf bin
 	@mkdir -p bin/assets
 	@mv -f lib/game.out bin/game.out
-	@cp -r level/assets bin
+	@cp -rf level/assets bin
+	@cp -rf level/sounds bin
 	@cp -rf level/maps bin
 	@cp -rf level/tilesets bin
 endif
