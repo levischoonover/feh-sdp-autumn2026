@@ -22,3 +22,4 @@ make
 ## Credits
 
 - Pixel art: [Legacy Fantasy Pack](https://anokolisa.itch.io/sidescroller-pixelart-sprites-asset-pack-forest-16x16)
+- Character: [Ducky](https://duckhive.itch.io/ducky)

@@ -28,7 +28,7 @@ ifeq ($(OS),Windows_NT)
 	@if exist bin rmdir /S /Q bin
 	@mkdir bin\assets
 	@move /Y lib\game.exe bin\game.exe
-	@xcopy level\assets\*.png bin\assets /E /I /Y
+	@xcopy level\assets\* bin\assets /E /I /Y
 	@xcopy level\maps bin\maps /E /I /Y
 	@xcopy level\tilesets bin\tilesets /E /I /Y
 else
@@ -36,7 +36,7 @@ else
 	@rm -rf bin
 	@mkdir -p bin/assets
 	@mv -f lib/game.out bin/game.out
-	@rsync -r --include="*/" --include="*.png" --exclude="*" level/assets bin
+	@cp -r level/assets bin
 	@cp -rf level/maps bin
 	@cp -rf level/tilesets bin
 endif
