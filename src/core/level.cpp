@@ -72,12 +72,21 @@ Level::Level()
         Tigr* const tigr = tigr_from_image_node(ts_node.child("image"));
         tilesets.push_back({ first_gid, tigr });
 
-        // Scan for tiles with collision: platform
+        // Scan for tiles with collision: platform, and collectibles
         for (pugi::xml_node tile_node = ts_node.child("tile"); tile_node; tile_node = tile_node.next_sibling("tile")) {
+            const int gid = tile_node.attribute("id").as_int() + first_gid;
+
+            // Collision
             const std::string collision = tile_node.child("properties")
                 .find_child_by_attribute("property", "name", "collision")
                 .attribute("value").value();
-            if (collision == "platform") platform_tiles.push_back(tile_node.attribute("id").as_int() + first_gid);
+            if (collision == "platform") platform_tiles.push_back(gid);
+
+            // Collectible
+            const std::string c_type = tile_node.child("properties")
+                .find_child_by_attribute("property", "name", "collectible")
+                .attribute("value").value();
+            if (c_type == "coin") collectible_tiles[gid] = Collectible::Coin;
         }
     }
 
@@ -128,14 +137,18 @@ Level::Level()
         layer_tiles.push_back(std::stoi(layer_text.substr(idx_start))); // Last one
 
         // Append layer
-        layers.push_back({
-            std::move(layer_tiles), // Tiles: we won't need this anymore to std::move
-            { // Parallax
-                layer_node.attribute("parallaxx").as_double(1.0), // Parallax: default value 1.0
-                layer_node.attribute("parallaxy").as_double(1.0)
-            },
-            layer_node.attribute("opacity").as_float(1.0) // Opacity
-        });
+        if (std::string(layer_node.attribute("name").value()) == "Collectibles") {
+            collectible_layer = { std::move(layer_tiles), {1.0, 1.0}, 1.0 };
+        } else {
+            layers.push_back({
+                std::move(layer_tiles), // Tiles: we won't need this anymore to std::move
+                { // Parallax
+                    layer_node.attribute("parallaxx").as_double(1.0), // Parallax: default value 1.0
+                    layer_node.attribute("parallaxy").as_double(1.0)
+                },
+                layer_node.attribute("opacity").as_float(1.0) // Opacity
+            });
+        }
     }
 
     // Find all objectgroups in map file
@@ -199,10 +212,11 @@ void Level::draw(Coords camera) const
 
     }
 
-    // Iterate over layers
-    for (const auto& layer : layers) {
+
+    auto draw_layer = [&](const Layer& layer) {
         // Compute actual position (parallax effect)
         const Coords pcamera = parallax_effect(camera, layer.parallax);
+
 
         // Iterate over each tile position that will be visible
         for (int x = pcamera.x / tile_size; x <= (pcamera.x + LCD_WIDTH) / tile_size; x++) {
@@ -232,5 +246,11 @@ void Level::draw(Coords camera) const
                 );
             }
         }
+    };
+
+    // Iterate over layers
+    for (const auto& layer : layers) {
+        draw_layer(layer);
     }
+    draw_layer(collectible_layer);
 }

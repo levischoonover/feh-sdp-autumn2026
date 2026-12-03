@@ -131,6 +131,11 @@
    <property name="collision" propertytype="collision" value="platform"/>
   </properties>
  </tile>
+ <tile id="540">
+  <properties>
+   <property name="collectible" value="coin"/>
+  </properties>
+ </tile>
  <wangsets>
   <wangset name="Terrain" type="corner" tile="-1">
    <wangcolor name="Stone" color="#c94f50" tile="-1" probability="1"/>

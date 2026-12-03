@@ -11,13 +11,18 @@ Player::Player(const Level& level) : position{level.player_spawn.x, level.player
 {
 }
 
-void Player::tick(const Level& level)
+void Player::tick(Level& level)
 {
 
     // Lambda for checking tile type at position
-    auto tile_at_coords = [&level](const Coords &coords) {
-        int idx = static_cast<int>(coords.x) / level.tile_size + static_cast<int>(coords.y) / level.tile_size * level.map_width;
-        if (idx < 0 || idx >= level.terrain_type.size() || coords.x < 0 || coords.y < 0 || coords.x > level.map_width * level.tile_size) return Collision::None;
+    auto idx_at_coords = [&level](const Coords &coords) {
+        const int idx = static_cast<int>(coords.x) / level.tile_size + static_cast<int>(coords.y) / level.tile_size * level.map_width;
+        if (idx < 0 || idx >= level.terrain_type.size() || coords.x < 0 || coords.x > level.map_width * level.tile_size) return -1;
+        return idx;
+    };
+    auto tile_at_coords = [&level, &idx_at_coords](const Coords &coords) {
+        int idx = idx_at_coords(coords);
+        if (idx == -1) return Collision::None;
         return level.terrain_type[idx];
     };
 
@@ -25,7 +30,7 @@ void Player::tick(const Level& level)
     const bool input_left = Keyboard.isPressed(KEY_LEFT) || Keyboard.isPressed(KEY_A);
     const bool input_right = Keyboard.isPressed(KEY_RIGHT) || Keyboard.isPressed(KEY_D);
     const bool input_up = Keyboard.isPressed(KEY_UP) || Keyboard.isPressed(KEY_W);
-    // const bool input_down = Keyboard.isPressed(KEY_DOWN) || Keyboard.isPressed(KEY_S);
+    const bool input_down = Keyboard.isPressed(KEY_DOWN) || Keyboard.isPressed(KEY_S);
 
     // Update velocity according to keyboard input
     // The keyboard input is cached between frames
@@ -71,26 +76,36 @@ void Player::tick(const Level& level)
         velocity.y = 0;
         on_ground = true;
     }
-    if (
+    if ( // Special case for platform collision
         velocity.y > 0
+        && (!input_down || down_input_consumed)
         && static_cast<int>(y2b) / level.tile_size != static_cast<int>(y2b - velocity.y) / level.tile_size // Passed between block boundaries
         && (tile_at_coords({x1b, y2b}) == Collision::Platform || tile_at_coords({x2b, y2b}) == Collision::Platform)
-    ) { // Special case for platform collision
+    ) {
         position.y = static_cast<int>(position.y + size.y) / level.tile_size * level.tile_size - size.y;
         velocity.y = 0;
         on_ground = true;
     }
+    down_input_consumed = input_down;
     if (velocity.y < 0 && (tile_at_coords({x1b, y1b}) == Collision::Block || tile_at_coords({x2b, y1b}) == Collision::Block)) { // Check upper left, upper right corner
         position.y = static_cast<int>(position.y + size.y) / level.tile_size * level.tile_size;
         velocity.y = 0;
     }
 
-
-
+    // Check for collision with collectibles
+    const int idx = idx_at_coords({ position.x + size.x / 2, position.y + size.y / 2 });
+    if (idx != -1 && level.collectible_tiles.count(level.collectible_layer.tiles[idx])) {
+        // Consume collectible
+        level.collectible_layer.tiles[idx] = 0;
+        // TODO action depending on collectible
+        // update coins variable
+    }
 }
 
 void Player::draw(const Coords& camera) const
 {
     LCD.SetFontColor(RED);
     LCD.FillRectangle(position.x - camera.x, position.y - camera.y, size.x, size.y);
+
+    // TODO render coin HUD
 }

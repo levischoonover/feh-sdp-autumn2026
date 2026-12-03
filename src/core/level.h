@@ -2,6 +2,8 @@
 #define LEVEL_H
 
 #include <vector>
+#include <unordered_map>
+
 #include <tigr.h>
 
 #include "types.h"
@@ -29,9 +31,15 @@ struct ImageLayer
     Tigr* tigr;
 };
 
-enum class Collision {
+enum class Collision
+{
     Block,
     Platform,
+    None
+};
+
+enum class Collectible {
+    Coin,
     None
 };
 
@@ -42,6 +50,8 @@ class Level
         void draw(Coords camera) const;
         int map_width; // in tiles
         std::vector<Collision> terrain_type;
+        std::unordered_map<int, Collectible> collectible_tiles;
+        Layer collectible_layer;
         Coords player_spawn{};
         int tile_size; // in pixels
     private:
