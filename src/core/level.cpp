@@ -5,6 +5,19 @@
 
 #include "level.h"
 
+Tigr* tigr_from_image_node(pugi::xml_node inode) {
+    const std::string img_full_path = inode.attribute("source").value();
+    const std::string img_path = "bin" + img_full_path.substr(img_full_path.find("/assets/"));
+    return tigrLoadImage(img_path.c_str());
+}
+
+Coords parallax_effect(const Coords& camera, const Coords& parallax) {
+    return {
+        (camera.x + LCD_WIDTH / 2) * parallax.x - LCD_WIDTH / 2,
+        (camera.y + LCD_HEIGHT / 2) * parallax.y - LCD_HEIGHT / 2
+    };
+}
+
 void load_fail() {
     LCD.SetFontScale(0.5);
     LCD.WriteAt("Error loading level", 5, 5);
@@ -31,48 +44,69 @@ Level::Level()
     pugi::xml_node map_node = doc.child("map");
     tile_size = map_node.attribute("tilewidth").as_int();
 
-    std::vector<int> platform_tiles;
+    std::vector<int> platform_tiles; // The GID's of tiles where collision = platform
 
-    // Get tileset information
+    // Find all tilesets in map file
     for (pugi::xml_node tileset_node = map_node.child("tileset"); tileset_node; tileset_node = tileset_node.next_sibling("tileset")) {
-        Tileset tileset;
-        tileset.first_gid = tileset_node.attribute("firstgid").as_int();
+        // Process tileset
+
+        // Open tileset file from path
         const std::string source_path = tileset_node.attribute("source").value();
         const std::string real_source_path = "bin/tilesets" + source_path.substr(source_path.find_last_of('/'));
-
-        // Open the tileset file
         pugi::xml_document ts_doc;
         pugi::xml_parse_result ts_result = ts_doc.load_file(real_source_path.c_str());
         if (!ts_result) load_fail();
         pugi::xml_node ts_node = ts_doc.child("tileset");
 
-        // Load PNG from filename in tileset file
-        pugi::xml_node property_pngname = ts_node.child("properties").find_child_by_attribute("property", "name", "pngname");
-        tileset.tigr = tigrLoadImage((std::string("bin/assets/") + property_pngname.attribute("value").value()).c_str());
-
         // Append tileset
-        tilesets.push_back(tileset);
+        const int first_gid = tileset_node.attribute("firstgid").as_int();
+        Tigr* const tigr = tigr_from_image_node(ts_node.child("image"));
+        tilesets.push_back({ first_gid, tigr });
 
         // Scan for tiles with collision: platform
         for (pugi::xml_node tile_node = ts_node.child("tile"); tile_node; tile_node = tile_node.next_sibling("tile")) {
             const std::string collision = tile_node.child("properties")
                 .find_child_by_attribute("property", "name", "collision")
                 .attribute("value").value();
-            if (collision == "platform") platform_tiles.push_back(tile_node.attribute("id").as_int() + tileset.first_gid);
+            if (collision == "platform") platform_tiles.push_back(tile_node.attribute("id").as_int() + first_gid);
         }
     }
 
-    // Process level file
+    // Find all imagelayers in map file
+    for (pugi::xml_node imglayer_node = map_node.child("imagelayer"); imglayer_node; imglayer_node = imglayer_node.next_sibling("imagelayer")) {
+
+        // Save image layer
+        image_layers.push_back({
+            { // Parallax
+                imglayer_node.attribute("parallaxx").as_double(1.0), // Parallax: default value 1.0
+                imglayer_node.attribute("parallaxy").as_double(1.0)
+            },
+            { // Offset
+                imglayer_node.attribute("offsetx").as_double(0), // Offset: default value 0
+                imglayer_node.attribute("offsety").as_double(0)
+            },
+            imglayer_node.attribute("repeatx").as_bool(false), // Repeat x
+            imglayer_node.attribute("repeaty").as_bool(false), // Repeat y
+            imglayer_node.attribute("opacity").as_float(1.0), // Opacity
+            tigr_from_image_node(imglayer_node.child("image")) // Tigr
+        });
+    }
+
+    // Find all layers in map file
     for (pugi::xml_node layer_node = map_node.child("layer"); layer_node; layer_node = layer_node.next_sibling("layer")) {
+        // Process layer
+
+        // Set this.map_width
         map_width = layer_node.attribute("width").as_int();
-        const std::string layer_text = layer_node.child("data").text().get();
+
         // Process text (separated by commas) into layer vector
-        std::vector<int> layer;
+        const std::string layer_text = layer_node.child("data").text().get();
+        std::vector<int> layer_tiles;
         size_t idx_start = 0;
         size_t idx_end = layer_text.find(',');
         while (idx_end != std::string::npos) {
             const int tile_id = std::stoi(layer_text.substr(idx_start, idx_end - idx_start));
-            layer.push_back(tile_id);
+            layer_tiles.push_back(tile_id);
             idx_start = idx_end + 1;
             idx_end = layer_text.find(',', idx_start);
 
@@ -82,12 +116,23 @@ Level::Level()
                 terrain_type.push_back(tile_id == 0 ? Collision::None : in_vector(platform_tiles, tile_id) ? Collision::Platform : Collision::Block);
             }
         }
-        layer.push_back(std::stoi(layer_text.substr(idx_start)));
-        layers.push_back(std::move(layer)); // we wont need layer anymore so std::move
+        layer_tiles.push_back(std::stoi(layer_text.substr(idx_start))); // Last one
+
+        // Append layer
+        layers.push_back({
+            std::move(layer_tiles), // Tiles: we won't need this anymore to std::move
+            { // Parallax
+                layer_node.attribute("parallaxx").as_double(1.0), // Parallax: default value 1.0
+                layer_node.attribute("parallaxy").as_double(1.0)
+            },
+            layer_node.attribute("opacity").as_float(1.0) // Opacity
+        });
     }
 
-    // Get spawn point
+    // Find all objectgroups in map file
     for (pugi::xml_node objectgroup_node = map_node.child("objectgroup"); objectgroup_node; objectgroup_node = objectgroup_node.next_sibling("objectgroup")) {
+
+        // Search for spawn point
         pugi::xml_node start_obj = objectgroup_node.find_child_by_attribute("object", "name", "Start");
         if (start_obj) {
             player_spawn.x = start_obj.attribute("x").as_int();
@@ -100,15 +145,37 @@ Level::Level()
 
 void Level::draw(Coords camera) const
 {
+    // Draw imagelayers first
+    for (const auto& img_layer : image_layers) {
+        // Compute actual position (parallax effect)
+        const Coords pcamera = parallax_effect(camera, img_layer.parallax);
+
+        // Draw image
+        tigrBlitAlpha(
+            LCD.getScreen(), // Destination
+            img_layer.tigr, // Source
+            -pcamera.x, // Destination x
+            -pcamera.y, // Destination y
+            0, // Source x
+            0, // Source y
+            img_layer.tigr->w, // Width
+            img_layer.tigr->h, // Height
+            img_layer.opacity // Alpha
+        );
+    }
+
     // Iterate over layers
     for (const auto& layer : layers) {
-        // Iterate over each position on screen
-        for (int x = camera.x / tile_size; x <= (camera.x + LCD_WIDTH) / tile_size; x++) {
-            for (int y = camera.y / tile_size; y <= (camera.y + LCD_HEIGHT) / tile_size; y++) {
+        // Compute actual position (parallax effect)
+        const Coords pcamera = parallax_effect(camera, layer.parallax);
+
+        // Iterate over each tile position that will be visible
+        for (int x = pcamera.x / tile_size; x <= (pcamera.x + LCD_WIDTH) / tile_size; x++) {
+            for (int y = pcamera.y / tile_size; y <= (pcamera.y + LCD_HEIGHT) / tile_size; y++) {
                 // Get tile_id for that position
                 const int layer_idx = y * map_width + x;
-                if (layer_idx < 0 || layer_idx >= layer.size()) continue;
-                int tile_id = layer[layer_idx];
+                if (layer_idx < 0 || layer_idx >= layer.tiles.size() || x < 0 || x >= map_width) continue;
+                int tile_id = layer.tiles[layer_idx];
                 if (tile_id == 0) continue; // Empty tile
                 // Find appropriate tileset for this tile_id
                 int i;
@@ -120,13 +187,13 @@ void Level::draw(Coords camera) const
                 tigrBlitAlpha(
                     LCD.getScreen(), // Destination
                     tileset.tigr, // Source
-                    x * tile_size - camera.x, // Destination x
-                    y * tile_size - camera.y, // Destination y
+                    x * tile_size - pcamera.x, // Destination x
+                    y * tile_size - pcamera.y, // Destination y
                     (tile_id - tileset.first_gid) * tile_size % tileset.tigr->w, // Source x
                     (tile_id - tileset.first_gid) * tile_size / tileset.tigr->w * tile_size, // Source y
                     tile_size, // Width
                     tile_size, // Height
-                    1 // Alpha
+                    layer.opacity // Alpha
                 );
             }
         }

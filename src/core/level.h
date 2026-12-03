@@ -12,6 +12,23 @@ struct Tileset
     Tigr* tigr;
 };
 
+struct Layer
+{
+    std::vector<int> tiles;
+    Coords parallax;
+    float opacity;
+};
+
+struct ImageLayer
+{
+    Coords parallax;
+    Coords offset;
+    bool repeat_x;
+    bool repeat_y;
+    float opacity;
+    Tigr* tigr;
+};
+
 enum class Collision {
     Block,
     Platform,
@@ -28,8 +45,9 @@ class Level
         Coords player_spawn{};
         int tile_size; // in pixels
     private:
-        std::vector<std::vector<int>> layers;
+        std::vector<Layer> layers;
         std::vector<Tileset> tilesets;
+        std::vector<ImageLayer> image_layers;
 };
 
 #endif

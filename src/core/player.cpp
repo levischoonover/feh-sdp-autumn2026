@@ -64,8 +64,16 @@ void Player::tick(const Level& level)
     const double x2b = position.x + size.x - EPSILON;
     const double y1b = position.y + EPSILON;
     const double y2b = position.y + size.y - EPSILON;
-    if (velocity.y > 0 && (tile_at_coords({x1b, y2b}) != Collision::None || tile_at_coords({x2b, y2b}) != Collision::None)) { // Check lower left, lower right corner
-        // Falling down may collide with platforms
+    if (velocity.y > 0 && (tile_at_coords({x1b, y2b}) == Collision::Block || tile_at_coords({x2b, y2b}) == Collision::Block)) { // Check lower left, lower right corner
+        position.y = static_cast<int>(position.y + size.y) / level.tile_size * level.tile_size - size.y;
+        velocity.y = 0;
+        on_ground = true;
+    }
+    if (
+        velocity.y > 0
+        && static_cast<int>(y2b) / level.tile_size != static_cast<int>(y2b - velocity.y) / level.tile_size // Passed between block boundaries
+        && (tile_at_coords({x1b, y2b}) == Collision::Platform || tile_at_coords({x2b, y2b}) == Collision::Platform)
+    ) { // Special case for platform collision
         position.y = static_cast<int>(position.y + size.y) / level.tile_size * level.tile_size - size.y;
         velocity.y = 0;
         on_ground = true;

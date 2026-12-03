@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <tileset version="1.10" tiledversion="1.12.2" name="Tiles" tilewidth="16" tileheight="16" tilecount="625" columns="25">
- <properties>
-  <property name="pngname" value="Tiles.png"/>
- </properties>
- <image source="../assets/Assets/Tiles.aseprite" width="400" height="400"/>
+ <image source="../assets/Assets/Tiles.png" width="400" height="400"/>
  <tile id="37">
   <properties>
    <property name="collision" propertytype="collision" value="platform"/>
@@ -85,6 +82,21 @@
   </properties>
  </tile>
  <tile id="289">
+  <properties>
+   <property name="collision" propertytype="collision" value="platform"/>
+  </properties>
+ </tile>
+ <tile id="386">
+  <properties>
+   <property name="collision" propertytype="collision" value="platform"/>
+  </properties>
+ </tile>
+ <tile id="387">
+  <properties>
+   <property name="collision" propertytype="collision" value="platform"/>
+  </properties>
+ </tile>
+ <tile id="388">
   <properties>
    <property name="collision" propertytype="collision" value="platform"/>
   </properties>

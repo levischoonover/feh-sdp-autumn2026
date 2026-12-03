@@ -25,17 +25,18 @@ endif
 all:
 ifeq ($(OS),Windows_NT) 
 	@cd $(LIBRARYREPO) && mingw32-make STUDENT_CPP_FILES="$(BUILD_SOURCES)" INC_DIRS="$(BUILD_INCLUDES)"
-	@if not exist bin\assets mkdir bin\assets
+	@if exist bin rmdir /S /Q bin
+	@mkdir bin\assets
 	@move /Y lib\game.exe bin\game.exe
-	@for /R level\assets %f in (*.png) do @copy /Y "%f" "bin\assets"
+	@xcopy level\assets\*.png bin\assets /E /I /Y
 	@xcopy level\maps bin\maps /E /I /Y
 	@xcopy level\tilesets bin\tilesets /E /I /Y
-
 else
 	@cd $(LIBRARYREPO) && $(MAKE) STUDENT_CPP_FILES="$(BUILD_SOURCES)" INC_DIRS="$(BUILD_INCLUDES)"
+	@rm -rf bin
 	@mkdir -p bin/assets
 	@mv -f lib/game.out bin/game.out
-	@find level/assets -type f -iname "*.png" -exec cp {} bin/assets \;
+	@rsync -r --include="*/" --include="*.png" --exclude="*" level/assets bin
 	@cp -rf level/maps bin
 	@cp -rf level/tilesets bin
 endif
