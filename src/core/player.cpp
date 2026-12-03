@@ -39,6 +39,8 @@ void Player::tick(const Level& level)
     } else {
         // Gravity
         velocity.y += gravity * (velocity.y < 0 ? (input_up ? gravity_mult_input_held : gravity_mult_input_released) : 1);
+        // Air resistance
+        velocity.y += velocity.y * velocity.y * air_resistance * (velocity.y > 0 ? -1 : 1);
     }
     if (!input_up) up_input_consumed = false;
 

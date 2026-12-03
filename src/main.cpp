@@ -1,5 +1,3 @@
-#include <iostream>
-
 #include <FEHLCD.h>
 #include <FEHUtility.h>
 #include <FEHKeyboard.h>
@@ -8,12 +6,6 @@
 #include "core/player.h"
 #include "core/level.h"
 
-template <typename T>
-void sometimes_log(const T& msg) {
-    static int count = 0;
-    if (count % 100 == 0) std::cout << msg << std::endl;
-    count++;
-}
 
 int main() {
     constexpr unsigned long ms_per_tick = 5; // 200 tps
@@ -25,11 +17,10 @@ int main() {
 
     Level level{}; // Load level
     Player player{level};
-    constexpr double camera_acceleration_y = 0.008;
-    constexpr double camera_offset_y = -15;
-    constexpr double camera_diff_factor_y = 0.15;
-    double camera_last_diff_y = 0;
-    Coords camera{player.position.x - LCD_WIDTH / 2, player.position.y - LCD_HEIGHT / 2 + camera_offset_y};
+    constexpr double camera_acceleration = 0.01;
+    constexpr double camera_threshold = 30;
+    constexpr double camera_threshold_speedup = 0.2;
+    Coords camera{player.position.x - (LCD_WIDTH - player.size.x) / 2, player.position.y - LCD_HEIGHT / 2};
 
     Menu::MainMenu();
 
@@ -40,20 +31,21 @@ int main() {
         const auto now = TimeNowMSec();
         elapsed += now - lastTime;
         elapsed = elapsed > 50 ? 50 : elapsed;
-        sometimes_log(now - lastTime);
         lastTime = now;
 
         // Tick
         while (elapsed >= ms_per_tick) {
-            player.tick(level); // If you want to pass elapsed here you can but im lazy lol
+            player.tick(level);
             elapsed -= ms_per_tick;
         }
 
+        // Move camera
+        camera.x = player.position.x - (LCD_WIDTH - player.size.x) / 2;
+        const double camera_target_y = player.position.y - LCD_HEIGHT / 2;
+        camera.y += (camera_target_y - camera.y) * camera_acceleration;
+        if (camera_target_y - camera.y - camera_threshold > 0) camera.y += (camera_target_y - camera.y - camera_threshold) * camera_threshold_speedup;
+
         // Draw
-        camera.x = player.position.x - LCD_WIDTH / 2;
-        const double camera_target_y = player.position.y - LCD_HEIGHT / 2 + camera_offset_y;
-        camera.y += (camera_target_y - camera.y) * camera_acceleration_y + camera_last_diff_y * camera_diff_factor_y;
-        camera_last_diff_y = camera_target_y - camera.y;
         LCD.Clear();
         level.draw(camera);
         player.draw(camera);

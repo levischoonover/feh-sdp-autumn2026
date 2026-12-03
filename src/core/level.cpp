@@ -1,3 +1,5 @@
+#include <cmath>
+
 #include <FEHLCD.h>
 #include <FEHUtility.h>
 #include <tigr.h>
@@ -32,6 +34,13 @@ bool in_vector(std::vector<T> v, T x) {
         if (x == y) return true;
     }
     return false;
+}
+
+template <typename T>
+T clamp(T min, T val, T max) {
+    if (val < min) return min;
+    if (val > max) return max;
+    return val;
 }
 
 Level::Level()
@@ -147,21 +156,47 @@ void Level::draw(Coords camera) const
 {
     // Draw imagelayers first
     for (const auto& img_layer : image_layers) {
+
         // Compute actual position (parallax effect)
-        const Coords pcamera = parallax_effect(camera, img_layer.parallax);
+        Coords pcamera = parallax_effect(camera, img_layer.parallax);
+        pcamera.x -= img_layer.offset.x;
+        pcamera.y -= img_layer.offset.y;
 
         // Draw image
-        tigrBlitAlpha(
-            LCD.getScreen(), // Destination
-            img_layer.tigr, // Source
-            -pcamera.x, // Destination x
-            -pcamera.y, // Destination y
-            0, // Source x
-            0, // Source y
-            img_layer.tigr->w, // Width
-            img_layer.tigr->h, // Height
-            img_layer.opacity // Alpha
-        );
+        auto draw_img = [&](const Coords& dest_pos) {
+            tigrBlitAlpha(
+                LCD.getScreen(), // Destination
+                img_layer.tigr, // Source
+                dest_pos.x, // Destination x
+                dest_pos.y, // Destination y
+                0, // Source x
+                0, // Source y
+                img_layer.tigr->w, // Width
+                img_layer.tigr->h, // Height
+                img_layer.opacity // Alpha
+            );
+        };
+        auto negative_mod = [](double a, double b) {
+            return a - b * (std::floor(a / b) + 1);
+        };
+        auto do_y_axis = [&](double x) {
+            if (img_layer.repeat_y) {
+                for (double y = negative_mod(pcamera.y, img_layer.tigr->h); y < LCD_HEIGHT; y += img_layer.tigr->h) {
+                    draw_img({ x, y });
+                }
+            } else { // Prevent image from extending past screen (assuming it's big enough)
+                draw_img({ x, clamp(static_cast<double>(LCD_HEIGHT - img_layer.tigr->h), -pcamera.y, 0.0) });
+            }
+        };
+        if (img_layer.repeat_x) {
+            for (double x = negative_mod(pcamera.x, img_layer.tigr->w); x < LCD_WIDTH; x += img_layer.tigr->w) {
+                do_y_axis(x);
+            }
+        } else {
+            do_y_axis(clamp(static_cast<double>(LCD_WIDTH - img_layer.tigr->w), -pcamera.x, 0.0));
+        }
+        
+
     }
 
     // Iterate over layers
