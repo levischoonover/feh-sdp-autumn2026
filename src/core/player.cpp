@@ -31,7 +31,7 @@ Player::Player(const Level& level) : position{level.player_spawn.x, level.player
 
 }
 
-void Player::tick(Level& level)
+void Player::tick(Level& level, Game& game)
 {
 
     // Lambda for checking tile type at position
@@ -117,9 +117,8 @@ void Player::tick(Level& level)
     const int idx = idx_at_coords({ position.x + size.x / 2, position.y + size.y / 2 });
     if (idx != -1 && level.collectible_tiles.count(level.collectible_layer.tiles[idx])) {
         // Consume collectible
+        if (level.collectible_tiles[level.collectible_layer.tiles[idx]] == Collectible::Coin) game.coins++;
         level.collectible_layer.tiles[idx] = 0;
-        // TODO action depending on collectible
-        // update coins variable
     }
 
     // Determine which animation

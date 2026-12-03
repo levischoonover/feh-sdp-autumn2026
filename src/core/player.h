@@ -3,6 +3,7 @@
 
 #include "types.h"
 #include "level.h"
+#include "game.h"
 
 enum class AnimationStatus {
     Idle,
@@ -16,7 +17,7 @@ class Player
 {
     public:
         Player(const Level& level);
-        void tick(Level& level);
+        void tick(Level& level, Game& game);
         void draw(const Coords& camera) const; // const: drawing does not modify member variables
         Coords position;
         static constexpr Coords size{12, 12};

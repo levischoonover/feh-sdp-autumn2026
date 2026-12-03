@@ -5,6 +5,7 @@
 #include "core/menu.h"
 #include "core/player.h"
 #include "core/level.h"
+#include "core/game.h"
 
 
 int main() {
@@ -15,7 +16,8 @@ int main() {
     auto lastTime = TimeNowMSec();
     unsigned long elapsed = 0;
 
-    Level level{}; // Load level
+    Game game{}; // Load game information from file
+    Level level{game}; // Load level and tilesets
     Player player{level};
     constexpr double camera_acceleration = 0.01;
     constexpr double camera_threshold = 30;
@@ -35,7 +37,7 @@ int main() {
 
         // Tick
         while (elapsed >= ms_per_tick) {
-            player.tick(level);
+            player.tick(level, game);
             elapsed -= ms_per_tick;
         }
 
@@ -49,6 +51,7 @@ int main() {
         LCD.Clear();
         level.draw(camera);
         player.draw(camera);
+        game.draw(level);
         LCD.Update();
 
         if (Keyboard.isPressed(KEY_ESCAPE)) Menu::PauseMenu();

@@ -43,10 +43,12 @@ enum class Collectible {
     None
 };
 
+class Game;
+
 class Level
 {
     public:
-        Level();
+        Level(Game& game);
         void draw(Coords camera) const;
         int map_width; // in tiles
         std::vector<Collision> terrain_type;
@@ -54,6 +56,8 @@ class Level
         Layer collectible_layer;
         Coords player_spawn{};
         int tile_size; // in pixels
+        void draw_tile(int gid, int x, int y, float opacity = 1.0) const;
+        int coin_tile_gid;
     private:
         std::vector<Layer> layers;
         std::vector<Tileset> tilesets;

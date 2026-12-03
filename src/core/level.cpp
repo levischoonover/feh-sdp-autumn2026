@@ -6,6 +6,7 @@
 #include <pugixml.hpp>
 
 #include "level.h"
+#include "game.h"
 
 Tigr* tigr_from_image_node(pugi::xml_node inode) {
     const std::string img_full_path = inode.attribute("source").value();
@@ -28,6 +29,28 @@ void load_fail() {
     Sleep(999999999);
 }
 
+void Level::draw_tile(int gid, int x, int y, float opacity) const{
+    if (gid == 0) return; // Empty tile
+    // Find appropriate tileset for this gid
+    int i;
+    for (i = 0; i < tilesets.size(); i++) {
+        if (tilesets[i].first_gid > gid) break;
+    }
+    const Tileset& tileset = tilesets[i - 1];
+    // Copy tile from tileset to screen
+    tigrBlitAlpha(
+        LCD.getScreen(), // Destination
+        tileset.tigr, // Source
+        x, // Destination x
+        y, // Destination y
+        (gid - tileset.first_gid) * tile_size % tileset.tigr->w, // Source x
+        (gid - tileset.first_gid) * tile_size / tileset.tigr->w * tile_size, // Source y
+        tile_size, // Width
+        tile_size, // Height
+        opacity // Alpha
+    );
+}
+
 template <typename T>
 bool in_vector(std::vector<T> v, T x) {
     for (T y : v) {
@@ -43,7 +66,7 @@ T clamp(T min, T val, T max) {
     return val;
 }
 
-Level::Level()
+Level::Level(Game& game)
 {
     // Load level
     // Open level file
@@ -86,7 +109,10 @@ Level::Level()
             const std::string c_type = tile_node.child("properties")
                 .find_child_by_attribute("property", "name", "collectible")
                 .attribute("value").value();
-            if (c_type == "coin") collectible_tiles[gid] = Collectible::Coin;
+            if (c_type == "coin") {
+                collectible_tiles[gid] = Collectible::Coin;
+                coin_tile_gid = gid;
+            }
         }
     }
 
@@ -138,6 +164,7 @@ Level::Level()
 
         // Append layer
         if (std::string(layer_node.attribute("name").value()) == "Collectibles") {
+            // TODO if game has a collectibles layer loaded, use that instead
             collectible_layer = { std::move(layer_tiles), {1.0, 1.0}, 1.0 };
         } else {
             layers.push_back({
@@ -225,25 +252,9 @@ void Level::draw(Coords camera) const
                 const int layer_idx = y * map_width + x;
                 if (layer_idx < 0 || layer_idx >= layer.tiles.size() || x < 0 || x >= map_width) continue;
                 int tile_id = layer.tiles[layer_idx];
-                if (tile_id == 0) continue; // Empty tile
-                // Find appropriate tileset for this tile_id
-                int i;
-                for (i = 0; i < tilesets.size(); i++) {
-                    if (tilesets[i].first_gid > tile_id) break;
-                }
-                const Tileset &tileset = tilesets[i - 1];
-                // Copy tile from tileset to screen
-                tigrBlitAlpha(
-                    LCD.getScreen(), // Destination
-                    tileset.tigr, // Source
-                    x * tile_size - pcamera.x, // Destination x
-                    y * tile_size - pcamera.y, // Destination y
-                    (tile_id - tileset.first_gid) * tile_size % tileset.tigr->w, // Source x
-                    (tile_id - tileset.first_gid) * tile_size / tileset.tigr->w * tile_size, // Source y
-                    tile_size, // Width
-                    tile_size, // Height
-                    layer.opacity // Alpha
-                );
+
+                // Draw tile
+                draw_tile(tile_id, x * tile_size - pcamera.x, y * tile_size - pcamera.y, layer.opacity);
             }
         }
     };
