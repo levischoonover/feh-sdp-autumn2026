@@ -9,6 +9,26 @@ constexpr double EPSILON = 0.000001;
 // Constructor
 Player::Player(const Level& level) : position{level.player_spawn.x, level.player_spawn.y - size.y} // Starting position
 {
+    for (size_t i = 0; i < num_animations; i++) {
+        // Load PNG
+        sprites[i] = tigrLoadImage(sprite_filepaths[i]);
+
+        // Precompute flipped sprites
+        sprites_flipped[i] = tigrBitmap(sprites[i]->w, sprites[i]->h);
+        for (int x = 0; x < sprites[i]->w; x++) {
+            tigrBlit(
+                sprites_flipped[i], // Destination
+                sprites[i], // Source
+                (x / sprite_size + 1) * sprite_size - (x + 1) % sprite_size, // Desination X
+                0, // Destination Y
+                x, // Source X
+                0, // Source Y
+                1, // Width
+                sprite_size // Height
+            );
+        }
+    }
+
 }
 
 void Player::tick(Level& level)
@@ -31,6 +51,7 @@ void Player::tick(Level& level)
     const bool input_right = Keyboard.isPressed(KEY_RIGHT) || Keyboard.isPressed(KEY_D);
     const bool input_up = Keyboard.isPressed(KEY_UP) || Keyboard.isPressed(KEY_W);
     const bool input_down = Keyboard.isPressed(KEY_DOWN) || Keyboard.isPressed(KEY_S);
+    if (input_left != input_right) facing_right = input_right;
 
     // Update velocity according to keyboard input
     // The keyboard input is cached between frames
@@ -100,12 +121,39 @@ void Player::tick(Level& level)
         // TODO action depending on collectible
         // update coins variable
     }
+
+    // Determine which animation
+    // This is here because draw should be read only
+    AnimationStatus new_as;
+    if (velocity.y < 0) new_as = AnimationStatus::Jump;
+    else if (velocity.y > 0) new_as = AnimationStatus::Fall;
+    else if (velocity.x > 0.1 || velocity.x < -0.1) new_as = AnimationStatus::Walk;
+    else new_as = AnimationStatus::Idle;
+    if (new_as != animation_status) {
+        animation_status = new_as;
+        animation_frame = 0;
+    } else {
+        animation_frame++;
+    }
 }
 
 void Player::draw(const Coords& camera) const
 {
-    LCD.SetFontColor(RED);
-    LCD.FillRectangle(position.x - camera.x, position.y - camera.y, size.x, size.y);
+    // LCD.SetFontColor(RED);
+    // LCD.FillRectangle(position.x - camera.x, position.y - camera.y, size.x, size.y);
 
-    // TODO render coin HUD
+    size_t sprite_idx = static_cast<size_t>(animation_status);
+
+    tigrBlitAlpha(
+        LCD.getScreen(), // Destination
+        facing_right ? sprites[sprite_idx] : sprites_flipped[sprite_idx], // Source
+        position.x - camera.x + draw_offset.x, // Destination x
+        position.y - camera.y + draw_offset.y, // Destination y
+        animation_frame / animation_length[sprite_idx] * sprite_size % sprites[sprite_idx]->w, // Source x
+        0, // Source y
+        sprite_size, // Width
+        sprite_size, // Height
+        1.0 // Alpha
+    );
+
 }

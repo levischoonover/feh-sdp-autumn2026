@@ -15,6 +15,9 @@ BUILD_SOURCES := $(GAME_SOURCES) ../pugixml/src/pugixml.cpp
 # Tell it where to find header files for libraries
 BUILD_INCLUDES := -I. -I../pugixml/src
 
+# Use c++23 rather than c++14
+CXX_FLAGS := -std=c++23
+
 
 ifeq ($(OS),Windows_NT) 
     SHELL := CMD
@@ -24,7 +27,7 @@ endif
 
 all:
 ifeq ($(OS),Windows_NT) 
-	@cd $(LIBRARYREPO) && mingw32-make STUDENT_CPP_FILES="$(BUILD_SOURCES)" INC_DIRS="$(BUILD_INCLUDES)"
+	@cd $(LIBRARYREPO) && mingw32-make STUDENT_CPP_FILES="$(BUILD_SOURCES)" INC_DIRS="$(BUILD_INCLUDES)" CXXFLAGS="$(CXX_FLAGS)"
 	@if exist bin rmdir /S /Q bin
 	@mkdir bin\assets
 	@move /Y lib\game.exe bin\game.exe
@@ -33,7 +36,7 @@ ifeq ($(OS),Windows_NT)
 	@xcopy level\sounds bin\sounds /E /I /Y
 	@xcopy level\tilesets bin\tilesets /E /I /Y
 else
-	@cd $(LIBRARYREPO) && $(MAKE) STUDENT_CPP_FILES="$(BUILD_SOURCES)" INC_DIRS="$(BUILD_INCLUDES)"
+	@cd $(LIBRARYREPO) && $(MAKE) STUDENT_CPP_FILES="$(BUILD_SOURCES)" INC_DIRS="$(BUILD_INCLUDES)" CXXFLAGS="$(CXX_FLAGS)"
 	@rm -rf bin
 	@mkdir -p bin/assets
 	@mv -f lib/game.out bin/game.out
