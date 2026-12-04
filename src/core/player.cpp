@@ -44,6 +44,14 @@ void Player::tick(Level& level, Game& game)
         return;
     }
 
+    // Get keyboard input
+    const bool input_left = Keyboard.isPressed(KEY_LEFT) || Keyboard.isPressed(KEY_A);
+    const bool input_right = Keyboard.isPressed(KEY_RIGHT) || Keyboard.isPressed(KEY_D);
+    const bool input_up = Keyboard.isPressed(KEY_UP) || Keyboard.isPressed(KEY_W);
+    const bool input_down = Keyboard.isPressed(KEY_DOWN) || Keyboard.isPressed(KEY_S);
+    const bool input_dash = Keyboard.isPressed(KEY_SPACE);
+    if (input_left != input_right && !on_wall) facing_right = input_right;
+
     // Lambda for checking tile type at position
     auto idx_at_coords = [&level](const Coords &coords) {
         const int idx = static_cast<int>(coords.x) / level.tile_size + static_cast<int>(coords.y) / level.tile_size * level.map_width;
@@ -56,12 +64,36 @@ void Player::tick(Level& level, Game& game)
         return level.terrain_type[idx];
     };
 
-    // Get keyboard input
-    const bool input_left = Keyboard.isPressed(KEY_LEFT) || Keyboard.isPressed(KEY_A);
-    const bool input_right = Keyboard.isPressed(KEY_RIGHT) || Keyboard.isPressed(KEY_D);
-    const bool input_up = Keyboard.isPressed(KEY_UP) || Keyboard.isPressed(KEY_W);
-    const bool input_down = Keyboard.isPressed(KEY_DOWN) || Keyboard.isPressed(KEY_S);
-    if (input_left != input_right && !on_wall) facing_right = input_right;
+    if (input_dash && dash_remaining == 0) {
+        dash_remaining = dash_ticks;
+        animation_frame = 0;
+        velocity.x = (facing_right ? 1 : -1) * dash_vel;
+        velocity.y = 0;
+    }
+
+    if (dash_remaining > 0) {
+        dash_remaining--;
+        if (dash_remaining == 0) dash_remaining = -dash_cooldown_ticks;
+        animation_frame++;
+        position.x += velocity.x;
+        const double x1b = position.x + EPSILON;
+        const double x2b = position.x + size.x - EPSILON;
+        const double y1b = position.y + EPSILON;
+        const double y2b = position.y + size.y - EPSILON;
+        if (velocity.x > 0 && (tile_at_coords({x2b, y1b}) == Collision::Block || tile_at_coords({x2b, y2b}) == Collision::Block)) { // Check upper right, lower right corner
+            position.x = static_cast<int>(position.x + size.x) / level.tile_size * level.tile_size - size.x;
+            velocity.x = 0;
+        }
+        if (velocity.x < 0 && (tile_at_coords({x1b, y1b}) == Collision::Block || tile_at_coords({x1b, y2b}) == Collision::Block)) { // Check upper left, lower left corner
+            position.x = (static_cast<int>(position.x) / level.tile_size + 1) * level.tile_size;
+            velocity.x = 0;
+        }
+        animation_status = AnimationStatus::Dash;
+        return;
+    }
+
+    if (dash_remaining < -1) dash_remaining++; // cooldown
+    if (dash_remaining == -1 && on_ground) dash_remaining = 0; // Must be on ground to reset
 
     // Update velocity according to keyboard input
     // The keyboard input is cached between frames
@@ -184,7 +216,8 @@ void Player::tick(Level& level, Game& game)
     // Determine which animation
     // This is here because draw should be read only
     AnimationStatus new_as;
-    if (fall_hurt > 0) new_as = AnimationStatus::Land;
+    if (dash_remaining > 0) new_as = AnimationStatus::Dash;
+    else if (fall_hurt > 0) new_as = AnimationStatus::Land;
     else if (on_wall) new_as = on_ledge ? AnimationStatus::Ledge : AnimationStatus::Wall;
     else if (velocity.y < 0) new_as = AnimationStatus::Jump;
     else if (velocity.y > 0) new_as = AnimationStatus::Fall;
@@ -200,9 +233,6 @@ void Player::tick(Level& level, Game& game)
 
 void Player::draw(const Coords& camera) const
 {
-    // LCD.SetFontColor(RED);
-    // LCD.FillRectangle(position.x - camera.x, position.y - camera.y, size.x, size.y);
-
     size_t sprite_idx = static_cast<size_t>(animation_status);
 
     int frame = animation_frame / animation_length[sprite_idx];
