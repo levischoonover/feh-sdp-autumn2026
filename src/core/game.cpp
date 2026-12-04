@@ -4,13 +4,26 @@
 #include "game.h"
 #include "level.h"
 
+static Game::Statistics* g_stats = nullptr;
+
 Game::Game()
 {
+    g_stats = &stats;
     // TODO Load statistics, coins, and Collectibles layer from file
     coins = 0;
 
     // Load HUD image
     hud_tigr = tigrLoadImage("bin/assets/HUD/Base-01.png");
+}
+
+Game::~Game()
+{
+    g_stats = nullptr;  // avoid a dangling pointer after Game is destroyed
+}
+
+Game::Statistics* Game::ReturnStats()
+{
+    return g_stats;
 }
 
 void Game::draw(const Level& level) const {
