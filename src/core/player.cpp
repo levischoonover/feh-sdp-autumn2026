@@ -6,7 +6,6 @@
 
 constexpr double EPSILON = 0.000001;
 
-// TODO spikes
 // TODO jump pads
 // TODO checkpoints
 
@@ -83,6 +82,7 @@ void Player::tick(Level& level, Game& game)
             }
             return Collision::Block;
         }
+        if (tt == Collision::Jump && static_cast<int>(coords.y) % level.tile_size >= level.tile_size - 1) this_tile_jump_pad = true;
         return tt;
     };
 
@@ -121,6 +121,7 @@ void Player::tick(Level& level, Game& game)
 
     // Update velocity according to keyboard input
     // The keyboard input is cached between frames
+    this_tile_jump_pad = false;
     if (input_down) on_wall = false;
     const double target_vel_x = (input_left ? -move_speed : 0) + (input_right ? move_speed : 0);
     const bool decelerating = target_vel_x < velocity.x ^ velocity.x < 0;
@@ -244,6 +245,10 @@ void Player::tick(Level& level, Game& game)
             position.x = (static_cast<int>(position.x) / level.tile_size + 1) * level.tile_size - (real_last_tile_type == Collision::SlabLeft ? level.tile_size / 2 : 0);
         }
     }
+
+    if (this_tile_jump_pad) velocity.y = -jump_pad_velocity;
+    tile_at_coords({position.x + size.x / 2, position.y + size.y - EPSILON});
+    if (velocity.y == 0 && this_tile_jump_pad) velocity.y = -jump_pad_velocity;
 
     // Check for collision with collectibles
     const int idx = idx_at_coords({ position.x + size.x / 2, position.y + size.y / 2 });

@@ -54,6 +54,7 @@ enum class Collision
     SlabBottom,
     SlabLeft,
     SlabRight,
+    Jump,
     None
 };
 

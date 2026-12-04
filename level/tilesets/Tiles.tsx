@@ -118,7 +118,7 @@
  </tile>
  <tile id="540">
   <properties>
-   <property name="collectible" value="coin"/>
+   <property name="collectible" value="coinhud"/>
   </properties>
  </tile>
  <wangsets>

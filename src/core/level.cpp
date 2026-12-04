@@ -111,6 +111,7 @@ Level::Level(Game& game)
             else if (collision == "slabbottom") tile_types[gid] = Collision::SlabBottom;
             else if (collision == "slableft") tile_types[gid] = Collision::SlabLeft;
             else if (collision == "slabright") tile_types[gid] = Collision::SlabRight;
+            else if (collision == "jump") tile_types[gid] = Collision::Jump;
             else tile_types[gid] = Collision::Block;
 
             // Collectible
@@ -119,6 +120,8 @@ Level::Level(Game& game)
                 .attribute("value").value();
             if (c_type == "coin") {
                 collectible_tiles[gid] = Collectible::Coin;
+            }
+            if (c_type == "coinhud") {
                 coin_tile_gid = gid;
             }
             if (c_type == "doublejump") collectible_tiles[gid] = Collectible::DoubleJump;
