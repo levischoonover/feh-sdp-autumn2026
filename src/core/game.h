@@ -3,13 +3,6 @@
 
 #include "tigr.h"
 
-struct Statistics
-{
-    int coins;
-    int jumps;
-    int blocks_walked;
-};
-
 class Level;
 
 class Game
@@ -19,11 +12,9 @@ class Game
         void draw(const Level& level) const;
         void save() const;
         int coins;
-        Statistics stats;
     private:
         Tigr* hud_tigr;
 
 };
-
 
 #endif
