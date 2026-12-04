@@ -112,6 +112,7 @@ void Player::tick(Level& level, Game& game)
         if (dash_remaining == 0) dash_remaining = -dash_cooldown_ticks;
         animation_frame++;
         position.x += velocity.x;
+        Game::ReturnStats()->blocks_walked += velocity.x;
         const double x1b = position.x + EPSILON;
         const double x2b = position.x + size.x - EPSILON;
         const double y1b = position.y + EPSILON;
@@ -158,6 +159,7 @@ void Player::tick(Level& level, Game& game)
             }
             on_wall = false; 
         }
+        Game::ReturnStats()->jumps++;
     } else {
         // Gravity
         if (!(on_wall && on_ledge)) velocity.y += gravity * ((velocity.y < 0 && !post_jump_pad) ? (input_up ? gravity_mult_input_held : gravity_mult_input_released) : 1);
