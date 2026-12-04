@@ -24,4 +24,5 @@ make
 - Pixel art: [Legacy Fantasy Pack](https://anokolisa.itch.io/sidescroller-pixelart-sprites-asset-pack-forest-16x16)
 - Character: [Ducky](https://duckhive.itch.io/ducky)
 - Spikes: [Spikes](https://omniclause.itch.io/spikes)
+- Other assets: [Asset pack](https://khaledpng.itch.io/16x16-2d-platformer-pixel-art-asset-pack)
 - Music: [Clockwork Crafter - Gareth Coker](https://www.youtube.com/watch?v=AuhxTzTXWgI)
