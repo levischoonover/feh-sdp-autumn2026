@@ -19,9 +19,12 @@ int main() {
     Game game{}; // Load game information from file
     Level level{game}; // Load level and tilesets
     Player player{level};
-    constexpr double camera_acceleration = 0.01;
+    constexpr double camera_acceleration = 0.005;
     constexpr double camera_threshold = 30;
-    constexpr double camera_threshold_speedup = 0.2;
+    constexpr double camera_threshold_speedup = 0.1;
+    constexpr double camera_error_response = 0.002;
+    constexpr double camera_e_r_under_threshold = 0.3;
+    double camera_error_acc = 0;
     Coords camera{player.position.x - (LCD_WIDTH - player.size.x) / 2, player.position.y - LCD_HEIGHT / 2};
 
     Menu::MainMenu();
@@ -40,13 +43,19 @@ int main() {
             player.tick(level, game);
             level.tick();
             elapsed -= ms_per_tick;
+
+            // Move camera
+            camera.x = player.position.x - (LCD_WIDTH - player.size.x) / 2;
+            const double camera_target_y = player.position.y - LCD_HEIGHT / 2;
+            camera.y += (camera_target_y - camera.y) * camera_acceleration;
+            const double dist_from_thresh = camera_target_y - camera.y - camera_threshold;
+            if (dist_from_thresh > 0) camera.y += dist_from_thresh * camera_threshold_speedup;
+            // Error accumulation
+            camera_error_acc += dist_from_thresh;
+            if (camera_error_acc < 0) camera_error_acc = 0;
+            camera.y += camera_error_acc * camera_error_response * (dist_from_thresh < 0 ? camera_e_r_under_threshold : 1);
         }
 
-        // Move camera
-        camera.x = player.position.x - (LCD_WIDTH - player.size.x) / 2;
-        const double camera_target_y = player.position.y - LCD_HEIGHT / 2;
-        camera.y += (camera_target_y - camera.y) * camera_acceleration;
-        if (camera_target_y - camera.y - camera_threshold > 0) camera.y += (camera_target_y - camera.y - camera_threshold) * camera_threshold_speedup;
 
         // Draw
         LCD.Clear();
