@@ -24,8 +24,10 @@ class Player
     private:
         Coords velocity{0, 0};
         bool up_input_consumed = false;
-        bool down_input_consumed = true;
+        bool up_input_buffered = false;
+        bool down_input_buffered = false;
         bool on_ground = false;
+        bool double_jump = true;
         static constexpr double move_speed = 0.75;
         static constexpr double move_acceleration = 0.05;
         static constexpr double acc_mult_in_air = 0.3;

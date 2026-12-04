@@ -1,5 +1,6 @@
 #include <FEHLCD.h>
 #include <FEHKeyboard.h>
+#include <FEHUtility.h>
 
 #include "player.h"
 
@@ -58,10 +59,11 @@ void Player::tick(Level& level, Game& game)
     const double target_vel_x = (input_left ? -move_speed : 0) + (input_right ? move_speed : 0);
     const bool decelerating = target_vel_x < velocity.x ^ velocity.x < 0;
     velocity.x = velocity.x + (target_vel_x - velocity.x) * move_acceleration * (on_ground ? 1 : acc_mult_in_air) * (decelerating ? acc_mult_decelerating : 1);
-    if (input_up && on_ground && !up_input_consumed) {
+    if (input_up && (on_ground || (double_jump && !up_input_buffered)) && !up_input_consumed) {
         // Jump
         velocity.y = -jump_strength;
         up_input_consumed = true;
+        double_jump = false;
     } else {
         // Gravity
         velocity.y += gravity * (velocity.y < 0 ? (input_up ? gravity_mult_input_held : gravity_mult_input_released) : 1);
@@ -69,6 +71,7 @@ void Player::tick(Level& level, Game& game)
         velocity.y += velocity.y * velocity.y * air_resistance * (velocity.y > 0 ? -1 : 1);
     }
     if (!input_up) up_input_consumed = false;
+    up_input_buffered = input_up;
 
     // Move in X direction and check for collisions
     position.x += velocity.x;
@@ -99,7 +102,7 @@ void Player::tick(Level& level, Game& game)
     }
     if ( // Special case for platform collision
         velocity.y > 0
-        && (!input_down || down_input_consumed)
+        && (!input_down || down_input_buffered)
         && static_cast<int>(y2b) / level.tile_size != static_cast<int>(y2b - velocity.y) / level.tile_size // Passed between block boundaries
         && (tile_at_coords({x1b, y2b}) == Collision::Platform || tile_at_coords({x2b, y2b}) == Collision::Platform)
     ) {
@@ -107,7 +110,7 @@ void Player::tick(Level& level, Game& game)
         velocity.y = 0;
         on_ground = true;
     }
-    down_input_consumed = input_down;
+    down_input_buffered = input_down;
     if (velocity.y < 0 && (tile_at_coords({x1b, y1b}) == Collision::Block || tile_at_coords({x2b, y1b}) == Collision::Block)) { // Check upper left, upper right corner
         position.y = static_cast<int>(position.y + size.y) / level.tile_size * level.tile_size;
         velocity.y = 0;
@@ -115,9 +118,16 @@ void Player::tick(Level& level, Game& game)
 
     // Check for collision with collectibles
     const int idx = idx_at_coords({ position.x + size.x / 2, position.y + size.y / 2 });
-    if (idx != -1 && level.collectible_tiles.count(level.collectible_layer.tiles[idx])) {
+    if (idx != -1 && level.collectible_tiles.contains(level.collectible_layer.tiles[idx])) {
         // Consume collectible
-        if (level.collectible_tiles[level.collectible_layer.tiles[idx]] == Collectible::Coin) game.coins++;
+        int tile_id = level.collectible_layer.tiles[idx];
+        Collectible c_type = level.collectible_tiles[tile_id];
+        if (c_type == Collectible::Coin) game.coins++;
+        if (c_type == Collectible::DoubleJump) {
+            double_jump = true;
+            level.tile_replacement_queue.push({ idx, tile_id, TimeNowMSec()+2000 }); // Level will put the doublejump item back after 3 seconds
+        }
+
         level.collectible_layer.tiles[idx] = 0;
     }
 

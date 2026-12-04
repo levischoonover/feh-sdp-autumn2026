@@ -38,6 +38,7 @@ int main() {
         // Tick
         while (elapsed >= ms_per_tick) {
             player.tick(level, game);
+            level.tick();
             elapsed -= ms_per_tick;
         }
 

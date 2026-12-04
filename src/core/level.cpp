@@ -31,12 +31,23 @@ void load_fail() {
 
 void Level::draw_tile(int gid, int x, int y, float opacity) const{
     if (gid == 0) return; // Empty tile
+
+    // Check if it's an animation
+    if (animated_tiles.contains(gid)) {
+        Animation anim = animated_tiles.at(gid);
+        int time = TimeNowMSec() % anim.total_time;
+        int i = 0;
+        while (i + 1 < anim.frame_times.size() && anim.frame_times[i + 1] <= time) i++;
+        gid = anim.frames[i];
+    }
+
     // Find appropriate tileset for this gid
     int i;
     for (i = 0; i < tilesets.size(); i++) {
         if (tilesets[i].first_gid > gid) break;
     }
     const Tileset& tileset = tilesets[i - 1];
+
     // Copy tile from tileset to screen
     tigrBlitAlpha(
         LCD.getScreen(), // Destination
@@ -95,7 +106,7 @@ Level::Level(Game& game)
         Tigr* const tigr = tigr_from_image_node(ts_node.child("image"));
         tilesets.push_back({ first_gid, tigr });
 
-        // Scan for tiles with collision: platform, and collectibles
+        // Scan properties of tiles
         for (pugi::xml_node tile_node = ts_node.child("tile"); tile_node; tile_node = tile_node.next_sibling("tile")) {
             const int gid = tile_node.attribute("id").as_int() + first_gid;
 
@@ -112,6 +123,22 @@ Level::Level(Game& game)
             if (c_type == "coin") {
                 collectible_tiles[gid] = Collectible::Coin;
                 coin_tile_gid = gid;
+            }
+            if (c_type == "doublejump") collectible_tiles[gid] = Collectible::DoubleJump;
+
+            // Animation
+            pugi::xml_node animation_node = tile_node.child("animation");
+            if (animation_node) {
+                Animation a;
+                // Iterate over frames in animation
+                int time = 0;
+                for (pugi::xml_node frame_node = animation_node.child("frame"); frame_node; frame_node =frame_node.next_sibling("frame")) {
+                    a.frames.push_back(frame_node.attribute("tileid").as_int() + first_gid);
+                    a.frame_times.push_back(time);
+                    time += frame_node.attribute("duration").as_int();
+                }
+                a.total_time = time;
+                animated_tiles[gid] = std::move(a);
             }
         }
     }
@@ -156,9 +183,7 @@ Level::Level(Game& game)
 
             // Add appropriate type to platform_tiles
             // Only on the terrain layer
-            if (std::string(layer_node.attribute("name").value()) == "Terrain") {
-                terrain_type.push_back(tile_id == 0 ? Collision::None : in_vector(platform_tiles, tile_id) ? Collision::Platform : Collision::Block);
-            }
+            if (std::string(layer_node.attribute("name").value()) == "Terrain") terrain_type.push_back(tile_id == 0 ? Collision::None : in_vector(platform_tiles, tile_id) ? Collision::Platform : Collision::Block);
         }
         layer_tiles.push_back(std::stoi(layer_text.substr(idx_start))); // Last one
 
@@ -190,6 +215,17 @@ Level::Level(Game& game)
         }
     }
 
+}
+
+void Level::tick() {
+    // Put any consumed double-jumps back
+    if (!tile_replacement_queue.empty()) {
+        TileReplacement trq_item = tile_replacement_queue.front();
+        if (trq_item.replacement_time <= TimeNowMSec()) {
+            tile_replacement_queue.pop();
+            collectible_layer.tiles[trq_item.idx] = trq_item.tile_id;
+        }
+    }
 }
 
 void Level::draw(Coords camera) const

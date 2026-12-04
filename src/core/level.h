@@ -3,6 +3,7 @@
 
 #include <vector>
 #include <unordered_map>
+#include <queue>
 
 #include <tigr.h>
 
@@ -31,6 +32,20 @@ struct ImageLayer
     Tigr* tigr;
 };
 
+struct Animation
+{
+    std::vector<int> frames;
+    std::vector<int> frame_times;
+    int total_time;
+};
+
+struct TileReplacement
+{
+    int idx;
+    int tile_id;
+    unsigned long replacement_time;
+};
+
 enum class Collision
 {
     Block,
@@ -40,6 +55,7 @@ enum class Collision
 
 enum class Collectible {
     Coin,
+    DoubleJump,
     None
 };
 
@@ -49,19 +65,22 @@ class Level
 {
     public:
         Level(Game& game);
+        void tick();
         void draw(Coords camera) const;
         int map_width; // in tiles
         std::vector<Collision> terrain_type;
         std::unordered_map<int, Collectible> collectible_tiles;
+        int coin_tile_gid;
         Layer collectible_layer;
         Coords player_spawn{};
         int tile_size; // in pixels
         void draw_tile(int gid, int x, int y, float opacity = 1.0) const;
-        int coin_tile_gid;
+        std::queue<TileReplacement> tile_replacement_queue;
     private:
         std::vector<Layer> layers;
         std::vector<Tileset> tilesets;
         std::vector<ImageLayer> image_layers;
+        std::unordered_map<int, Animation> animated_tiles;
 };
 
 #endif

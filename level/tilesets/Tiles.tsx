@@ -86,21 +86,6 @@
    <property name="collision" propertytype="collision" value="platform"/>
   </properties>
  </tile>
- <tile id="386">
-  <properties>
-   <property name="collision" propertytype="collision" value="platform"/>
-  </properties>
- </tile>
- <tile id="387">
-  <properties>
-   <property name="collision" propertytype="collision" value="platform"/>
-  </properties>
- </tile>
- <tile id="388">
-  <properties>
-   <property name="collision" propertytype="collision" value="platform"/>
-  </properties>
- </tile>
  <tile id="406">
   <properties>
    <property name="collision" propertytype="collision" value="platform"/>
