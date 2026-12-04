@@ -52,68 +52,111 @@ void Player::tick(Level& level, Game& game)
     const bool input_right = Keyboard.isPressed(KEY_RIGHT) || Keyboard.isPressed(KEY_D);
     const bool input_up = Keyboard.isPressed(KEY_UP) || Keyboard.isPressed(KEY_W);
     const bool input_down = Keyboard.isPressed(KEY_DOWN) || Keyboard.isPressed(KEY_S);
-    if (input_left != input_right) facing_right = input_right;
+    if (input_left != input_right && !on_wall) facing_right = input_right;
 
     // Update velocity according to keyboard input
     // The keyboard input is cached between frames
+    if (input_down) on_wall = false;
     const double target_vel_x = (input_left ? -move_speed : 0) + (input_right ? move_speed : 0);
     const bool decelerating = target_vel_x < velocity.x ^ velocity.x < 0;
-    velocity.x = velocity.x + (target_vel_x - velocity.x) * move_acceleration * (on_ground ? 1 : acc_mult_in_air) * (decelerating ? acc_mult_decelerating : 1);
-    if (input_up && (on_ground || (double_jump && !up_input_buffered)) && !up_input_consumed) {
+    if (!on_wall) velocity.x = velocity.x + (target_vel_x - velocity.x) * move_acceleration * (on_ground ? 1 : acc_mult_in_air) * (decelerating ? acc_mult_decelerating : 1) * (post_wall_jump ? acc_mult_after_wall_jump : 1);
+    if (
+        input_up
+        && (on_ground || (double_jump && !up_input_buffered) || (on_wall && !up_input_buffered))
+        && !up_input_consumed
+    ) {
         // Jump
         velocity.y = -jump_strength;
         up_input_consumed = true;
         double_jump = false;
+        if (on_wall) {
+            if (on_ledge && ((on_right_wall && input_right) || (!on_right_wall && input_left))) {
+                // Ledge recovery
+                velocity.y *= ledge_jump_penalty;
+            } else {
+                // Normal wall jump
+                velocity.x = move_speed * (on_right_wall ? -1 : 1);
+                post_wall_jump = true;
+            }
+            on_wall = false; 
+        }
     } else {
         // Gravity
-        velocity.y += gravity * (velocity.y < 0 ? (input_up ? gravity_mult_input_held : gravity_mult_input_released) : 1);
+        if (!(on_wall && on_ledge)) velocity.y += gravity * (velocity.y < 0 ? (input_up ? gravity_mult_input_held : gravity_mult_input_released) : 1);
         // Air resistance
-        velocity.y += velocity.y * velocity.y * air_resistance * (velocity.y > 0 ? -1 : 1);
+        velocity.y += velocity.y * velocity.y * (on_wall ? wall_air_resistance : air_resistance) * (velocity.y > 0 ? -1 : 1);
+        if (velocity.y >= 0) post_wall_jump = false;
     }
     if (!input_up) up_input_consumed = false;
     up_input_buffered = input_up;
 
-    // Move in X direction and check for collisions
-    position.x += velocity.x;
+    // Move in Y direction and check for collisions
+    on_ground = false;
+    position.y += velocity.y;
     const double x1 = position.x + EPSILON;
     const double x2 = position.x + size.x - EPSILON;
     const double y1 = position.y + EPSILON;
     const double y2 = position.y + size.y - EPSILON;
-    if (velocity.x > 0 && (tile_at_coords({x2, y1}) == Collision::Block || tile_at_coords({x2, y2}) == Collision::Block)) { // Check upper right, lower right corner
-        position.x = static_cast<int>(position.x + size.x) / level.tile_size * level.tile_size - size.x;
-        velocity.x = 0;
-    }
-    if (velocity.x < 0 && (tile_at_coords({x1, y1}) == Collision::Block || tile_at_coords({x1, y2}) == Collision::Block)) { // Check upper left, lower left corner
-        position.x = (static_cast<int>(position.x) / level.tile_size + 1) * level.tile_size;
-        velocity.x = 0;
-    }
-
-    // Move in Y direction and check for collisions
-    on_ground = false;
-    position.y += velocity.y;
-    const double x1b = position.x + EPSILON;
-    const double x2b = position.x + size.x - EPSILON;
-    const double y1b = position.y + EPSILON;
-    const double y2b = position.y + size.y - EPSILON;
-    if (velocity.y > 0 && (tile_at_coords({x1b, y2b}) == Collision::Block || tile_at_coords({x2b, y2b}) == Collision::Block)) { // Check lower left, lower right corner
+    if (velocity.y > 0 && (tile_at_coords({x1, y2}) == Collision::Block || tile_at_coords({x2, y2}) == Collision::Block)) { // Check lower left, lower right corner
         position.y = static_cast<int>(position.y + size.y) / level.tile_size * level.tile_size - size.y;
         velocity.y = 0;
         on_ground = true;
+        on_wall = false;
+    }
+    if (velocity.y < 0 && (tile_at_coords({x1, y1}) == Collision::Block || tile_at_coords({x2, y1}) == Collision::Block)) { // Check upper left, upper right corner
+        position.y = static_cast<int>(position.y + size.y) / level.tile_size * level.tile_size;
+        velocity.y = 0;
     }
     if ( // Special case for platform collision
         velocity.y > 0
         && (!input_down || down_input_buffered)
-        && static_cast<int>(y2b) / level.tile_size != static_cast<int>(y2b - velocity.y) / level.tile_size // Passed between block boundaries
-        && (tile_at_coords({x1b, y2b}) == Collision::Platform || tile_at_coords({x2b, y2b}) == Collision::Platform)
+        && static_cast<int>(y2) / level.tile_size != static_cast<int>(y2 - velocity.y) / level.tile_size // Passed between block boundaries
+        && (tile_at_coords({x1, y2}) == Collision::Platform || tile_at_coords({x2, y2}) == Collision::Platform)
     ) {
         position.y = static_cast<int>(position.y + size.y) / level.tile_size * level.tile_size - size.y;
         velocity.y = 0;
         on_ground = true;
+        on_wall = false;
     }
     down_input_buffered = input_down;
-    if (velocity.y < 0 && (tile_at_coords({x1b, y1b}) == Collision::Block || tile_at_coords({x2b, y1b}) == Collision::Block)) { // Check upper left, upper right corner
-        position.y = static_cast<int>(position.y + size.y) / level.tile_size * level.tile_size;
-        velocity.y = 0;
+
+
+    if (on_wall) {
+        // Check we're still on the wall
+        on_wall = tile_at_coords({position.x + (on_right_wall ? size.x + EPSILON : -EPSILON), position.y + size.y / 2}) == Collision::Block;
+    } else {
+        // Move in X direction and check for collisions
+        position.x += velocity.x;
+        const double x1b = position.x + EPSILON;
+        const double x2b = position.x + size.x - EPSILON;
+        const double y1b = position.y + EPSILON;
+        const double y2b = position.y + size.y - EPSILON;
+        // Latch onto wall: helper
+        auto latch_onto_wall = [&](const Coords& top_corner) {
+            if (
+                tile_at_coords(top_corner) != Collision::Block // Top of player must be in wall
+                || tile_at_coords({top_corner.x, position.y + size.y / 2}) != Collision::Block // Middle of player must be in wall
+                || velocity.y <= 0 // May only latch onto wall when falling
+                || input_down // Down key will cancel ledge
+                || tile_at_coords({x1b + size.x / 2, y1b + size.y / 2 + level.tile_size}) == Collision::Block // Check one block below the player-- no one block ledges
+            ) return;
+            on_wall = true;
+            on_right_wall = velocity.x > 0;
+            on_ledge = tile_at_coords({top_corner.x, top_corner.y - velocity.y}) == Collision::None;
+            if (on_ledge) position.y = static_cast<int>(position.y / level.tile_size) * level.tile_size; // Move y position flush with ledge
+            velocity.y = 0;
+        };
+
+        if (velocity.x > 0 && (tile_at_coords({x2b, y1b}) == Collision::Block || tile_at_coords({x2b, y2b}) == Collision::Block)) { // Check upper right, lower right corner
+            latch_onto_wall({x2b, y1b});
+            position.x = static_cast<int>(position.x + size.x) / level.tile_size * level.tile_size - size.x;
+            velocity.x = 0;
+        }
+        if (velocity.x < 0 && (tile_at_coords({x1b, y1b}) == Collision::Block || tile_at_coords({x1b, y2b}) == Collision::Block)) { // Check upper left, lower left corner
+            latch_onto_wall({x1b, y1b});
+            position.x = (static_cast<int>(position.x) / level.tile_size + 1) * level.tile_size;
+            velocity.x = 0;
+        }
     }
 
     // Check for collision with collectibles
@@ -134,7 +177,8 @@ void Player::tick(Level& level, Game& game)
     // Determine which animation
     // This is here because draw should be read only
     AnimationStatus new_as;
-    if (velocity.y < 0) new_as = AnimationStatus::Jump;
+    if (on_wall) new_as = on_ledge ? AnimationStatus::Ledge : AnimationStatus::Wall;
+    else if (velocity.y < 0) new_as = AnimationStatus::Jump;
     else if (velocity.y > 0) new_as = AnimationStatus::Fall;
     else if (velocity.x > 0.1 || velocity.x < -0.1) new_as = AnimationStatus::Walk;
     else new_as = AnimationStatus::Idle;
