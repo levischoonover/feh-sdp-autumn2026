@@ -4,6 +4,8 @@
 #include "types.h"
 #include "level.h"
 #include "game.h"
+#include <cstddef>
+#include <array>
 
 enum class AnimationStatus {
     Idle,

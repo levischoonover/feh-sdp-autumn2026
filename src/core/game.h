@@ -1,6 +1,8 @@
 #ifndef GAME_H
 #define GAME_H
 
+#include "tigr.h"
+
 struct Statistics
 {
     int coins;

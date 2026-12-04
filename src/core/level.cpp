@@ -16,8 +16,8 @@ Tigr* tigr_from_image_node(pugi::xml_node inode) {
 
 Coords parallax_effect(const Coords& camera, const Coords& parallax) {
     return {
-        (camera.x + LCD_WIDTH / 2) * parallax.x - LCD_WIDTH / 2,
-        (camera.y + LCD_HEIGHT / 2) * parallax.y - LCD_HEIGHT / 2
+        (camera.x + LCD_WIDTH / 2.0) * parallax.x - LCD_WIDTH / 2.0,
+        (camera.y + LCD_HEIGHT / 2.0) * parallax.y - LCD_HEIGHT / 2.0
     };
 }
 

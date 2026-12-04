@@ -7,7 +7,6 @@
 #include "core/level.h"
 #include "core/game.h"
 
-
 int main() {
     constexpr unsigned long ms_per_tick = 5; // 200 tps
 
@@ -25,7 +24,7 @@ int main() {
     constexpr double camera_error_response = 0.002;
     constexpr double camera_e_r_under_threshold = 0.3;
     double camera_error_acc = 0;
-    Coords camera{player.position.x - (LCD_WIDTH - player.size.x) / 2, player.position.y - LCD_HEIGHT / 2};
+    Coords camera{player.position.x - (LCD_WIDTH - player.size.x) / 2, player.position.y - LCD_HEIGHT / 2.0};
 
     Menu::MainMenu();
 
@@ -46,7 +45,7 @@ int main() {
 
             // Move camera
             camera.x = player.position.x - (LCD_WIDTH - player.size.x) / 2;
-            const double camera_target_y = player.position.y - LCD_HEIGHT / 2;
+            const double camera_target_y = player.position.y - LCD_HEIGHT / 2.0;
             camera.y += (camera_target_y - camera.y) * camera_acceleration;
             const double dist_from_thresh = camera_target_y - camera.y - camera_threshold;
             if (dist_from_thresh > 0) camera.y += dist_from_thresh * camera_threshold_speedup;
