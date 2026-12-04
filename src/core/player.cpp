@@ -89,7 +89,7 @@ void Player::tick(Level& level, Game& game)
     if (tile_at_coords({position.x + size.x / 2, position.y + size.x / 2}) == Collision::Checkpoint) {
         if (touching_checkpoint) {
             // Save game
-            
+            game.save();
         }
         touching_checkpoint = true;
     } else {
@@ -135,7 +135,7 @@ void Player::tick(Level& level, Game& game)
     if (input_down) on_wall = false;
     const double target_vel_x = (input_left ? -move_speed : 0) + (input_right ? move_speed : 0);
     const bool decelerating = target_vel_x < velocity.x ^ velocity.x < 0;
-    if (!on_wall) velocity.x = velocity.x + (target_vel_x - velocity.x) * move_acceleration * (on_ground ? 1 : acc_mult_in_air) * (decelerating ? acc_mult_decelerating : 1) * (post_wall_jump ? acc_mult_after_wall_jump : 1);
+    if (!on_wall) velocity.x += (target_vel_x - velocity.x) * move_acceleration * (on_ground ? 1 : acc_mult_in_air) * (decelerating ? acc_mult_decelerating : 1) * (post_wall_jump ? acc_mult_after_wall_jump : 1);
     if (
         input_up
         && (on_ground || (double_jump && !up_input_buffered) || (on_wall && !up_input_buffered))
@@ -158,10 +158,13 @@ void Player::tick(Level& level, Game& game)
         }
     } else {
         // Gravity
-        if (!(on_wall && on_ledge)) velocity.y += gravity * (velocity.y < 0 ? (input_up ? gravity_mult_input_held : gravity_mult_input_released) : 1);
+        if (!(on_wall && on_ledge)) velocity.y += gravity * ((velocity.y < 0 && !post_jump_pad) ? (input_up ? gravity_mult_input_held : gravity_mult_input_released) : 1);
         // Air resistance
         velocity.y += velocity.y * velocity.y * (on_wall ? wall_air_resistance : air_resistance) * (velocity.y > 0 ? -1 : 1);
-        if (velocity.y >= 0) post_wall_jump = false;
+        if (velocity.y >= 0) {
+            post_wall_jump = false;
+            post_jump_pad = false;
+        }
     }
     if (!input_up) up_input_consumed = false;
     up_input_buffered = input_up;
@@ -256,9 +259,15 @@ void Player::tick(Level& level, Game& game)
         }
     }
 
-    if (this_tile_jump_pad) velocity.y = -jump_pad_velocity;
+    if (this_tile_jump_pad) {
+        velocity.y = -jump_pad_velocity;
+        post_jump_pad = true;
+    }
     tile_at_coords({position.x + size.x / 2, position.y + size.y - EPSILON});
-    if (velocity.y == 0 && this_tile_jump_pad) velocity.y = -jump_pad_velocity;
+    if (velocity.y == 0 && this_tile_jump_pad) {
+        velocity.y = -jump_pad_velocity;
+        post_jump_pad = true;
+    }
 
     // Check for collision with collectibles
     const int idx = idx_at_coords({ position.x + size.x / 2, position.y + size.y / 2 });
@@ -266,7 +275,7 @@ void Player::tick(Level& level, Game& game)
         // Consume collectible
         int tile_id = level.collectible_layer.tiles[idx];
         Collectible c_type = level.collectible_tiles[tile_id];
-        if (c_type == Collectible::Coin) game.ReturnStats()->coins++;
+        if (c_type == Collectible::Coin) game.stats.coins++;
         if (c_type == Collectible::DoubleJump) {
             double_jump = true;
             level.tile_replacement_queue.push({ idx, tile_id, TimeNowMSec()+2000 }); // Level will put the doublejump item back after 3 seconds

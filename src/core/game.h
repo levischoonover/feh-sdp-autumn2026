@@ -14,14 +14,14 @@ class Game
             int blocks_walked = 0;
             int deaths = 0;
         };
-        Game();
+        Game(char* g_argv0);
         ~Game();
         void draw(const Level& level) const;
-        void save() const;
-        static Statistics* ReturnStats();
-    private:
+        void save();
         Statistics stats;
+    private:
         Tigr* hud_tigr;
+        char* g_argv0;
 };
 
 #endif

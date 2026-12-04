@@ -48,6 +48,7 @@ class Player
         Collision real_last_tile_type{};
         bool this_tile_kills_you{};
         bool this_tile_jump_pad{};
+        bool post_jump_pad{};
         bool dead{};
         static constexpr double move_speed = 0.72;
         static constexpr double move_acceleration = 0.05;
@@ -67,7 +68,7 @@ class Player
         static constexpr int dash_cooldown_ticks = 130;
         static constexpr double dash_vel = 1.6;
         static constexpr int dead_ticks = 300;
-        static constexpr double jump_pad_velocity = 3.8;
+        static constexpr double jump_pad_velocity = 3;
 
         AnimationStatus animation_status = AnimationStatus::Idle;
         int animation_frame = 0;

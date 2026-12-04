@@ -1,5 +1,4 @@
 #include "menu.h"
-#include "game.h"
 
 #include <FEHLCD.h>
 #include <FEHUtility.h>
@@ -220,14 +219,14 @@ namespace {
         LCD.WriteAt(line, TEXT_LEFT_X, CONTENT_Y + row * ROW_PX);
     }
 
-    inline void WriteStatRow(int row, const StatRow &stat, const Game::Statistics *s, unsigned int color = WHITE)
+    inline void WriteStatRow(int row, const StatRow &stat, const Game::Statistics s, unsigned int color = WHITE)
     {
-        if (s == NULL || row < 0 || row >= CONTENT_ROWS)
+        if (row < 0 || row >= CONTENT_ROWS)
         {
             return;
         }
         WriteTextRow(row, stat.label, color);      // left column (sets the font color)
-        LCD.WriteAt(s->*(stat.field), STAT_VALUE_X, CONTENT_Y + row * ROW_PX);
+        LCD.WriteAt(s.*(stat.field), STAT_VALUE_X, CONTENT_Y + row * ROW_PX);
     }
 
     // writes a centred line of text at the given y
@@ -298,7 +297,7 @@ namespace {
     const Button BACK_ONLY = { BOX_X, BAR_Y, BOX_W, BAR_H, "BACK" };
 }
 
-void Menu::PauseMenu()
+void Menu::PauseMenu(const Game& game)
 {
     while (true) 
     {
@@ -319,7 +318,7 @@ void Menu::PauseMenu()
                 playing = true;
                 break;
             }
-            default: Menu::MainMenu();
+            default: Menu::MainMenu(game);
             playing = true;  
         }
 
@@ -331,7 +330,7 @@ void Menu::PauseMenu()
 }
 
 // Draws the main menu and keeps offering it until the user chooses QUIT.
-void Menu::MainMenu()
+void Menu::MainMenu(const Game& game)
 {
     while (true) 
     {
@@ -352,7 +351,7 @@ void Menu::MainMenu()
                 playing = true;
                 break;
             }      
-            case 1: Menu::StatisticPage();
+            case 1: Menu::StatisticPage(game);
             {
                 break;
             } 
@@ -388,15 +387,14 @@ void Menu::ResumeOption()
 }
 
 // the statistics table
-void Menu::StatisticPage()
+void Menu::StatisticPage(const Game& game)
 {
-    RunPage(&BACK_ONLY, 1, [] {
+    RunPage(&BACK_ONLY, 1, [&] {
         DrawPageFrame();
         DrawPageTitle("STATISTICS");
-        const Game::Statistics *s = Game::ReturnStats();
         for (int row = 0; row < STATISTIC_ROW_COUNT; ++row) 
         {
-            WriteStatRow(row, STATISTIC_ROWS[row], s, WHITE);
+            WriteStatRow(row, STATISTIC_ROWS[row], game.stats, WHITE);
         }
         WriteTextRow(CONTENT_ROWS - 1, STATISTIC_NOTE, GRAY);
         DrawButton(BACK_ONLY, false);                 // the bar that goes back

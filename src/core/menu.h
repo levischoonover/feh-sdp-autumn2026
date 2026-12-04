@@ -1,12 +1,14 @@
 #ifndef MENU_H
 #define MENU_H
 
+#include "game.h"
+
 namespace Menu {
 
     // Draws the main menu and keeps re-offering it until the user quits.
-    void MainMenu();
+    void MainMenu(const Game& game);
 
-    void PauseMenu();
+    void PauseMenu(const Game& game);
 
     // Page reached by pressing the PLAY GAME box: shows the "Play game here"
     // placeholder plus a BACK box.
@@ -16,7 +18,7 @@ namespace Menu {
 
     // Page reached by pressing STATISTICS: lists the statistics table using
     // hard-coded placeholder values plus a BACK box.
-    void StatisticPage();
+    void StatisticPage(const Game& game);
 
     // Page reached by pressing INSTRUCTIONS: shows the how-to-play manual
     // (two pages, navigable with BACK / NEXT / PREV boxes).

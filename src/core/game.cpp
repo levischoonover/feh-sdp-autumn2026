@@ -1,16 +1,50 @@
 #include <FEHLCD.h>
+#include <FEHUtility.h>
 #include <tigr.h>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
 
 #include "game.h"
 #include "level.h"
 
 static Game::Statistics* g_stats = nullptr;
 
-Game::Game()
+void load_fail2() {
+    LCD.SetFontScale(0.5);
+    LCD.WriteAt("Error loading level", 5, 5);
+    LCD.WriteAt("Error in game.cpp", 5, 25);
+    LCD.Update();
+    Sleep(999999999);
+}
+
+std::ifstream read_next_to_exe(const char* argv0, const std::filesystem::path& filename) {
+    std::filesystem::path exe_dir = std::filesystem::absolute(argv0).parent_path();
+    std::filesystem::path full_path = exe_dir / filename;
+
+    std::ofstream(full_path, std::ios::app);
+
+    return std::ifstream(full_path);
+}
+
+std::ofstream write_next_to_exe(const char* argv0, const std::filesystem::path& filename) {
+    std::filesystem::path exe_dir = std::filesystem::absolute(argv0).parent_path();
+    return std::ofstream(exe_dir / filename);
+}
+
+Game::Game(char* argv0)
 {
+    g_argv0 = argv0;
     g_stats = &stats;
     // Load HUD image
     hud_tigr = tigrLoadImage("bin/assets/HUD/Base-01.png");
+
+    std::ifstream in = read_next_to_exe(g_argv0, "stats.txt");
+    if (!in.is_open()) {
+        load_fail2();
+    }
+    in >> stats.coins >> stats.jumps >> stats.blocks_walked >> stats.deaths;
+    in.close(); // release the file before we ever write to it
 }
 
 Game::~Game()
@@ -18,10 +52,16 @@ Game::~Game()
     g_stats = nullptr;  // avoid a dangling pointer after Game is destroyed
 }
 
-Game::Statistics* Game::ReturnStats()
-{
-    return g_stats;
+void Game::save() {
+    std::ofstream out = write_next_to_exe(g_argv0, "stats.txt");
+    if (!out.is_open()) return;
+
+    out << stats.coins << ' '
+        << stats.jumps << ' '
+        << stats.blocks_walked << ' '
+        << stats.deaths << '\n';
 }
+
 
 void Game::draw(const Level& level) const {
     // Draw HUD on screen
@@ -39,5 +79,5 @@ void Game::draw(const Level& level) const {
     level.draw_tile(level.coin_tile_gid, 0, 0);
     LCD.SetFontScale(0.5);
     LCD.SetFontColor(0x000000);
-    LCD.WriteAt(Game::ReturnStats()->coins, 15, 1);
+    LCD.WriteAt(stats.coins, 15, 1);
 }
