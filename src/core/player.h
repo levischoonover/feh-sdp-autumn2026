@@ -7,6 +7,8 @@
 #include <cstddef>
 #include <array>
 
+#include <tigr.h>
+
 enum class AnimationStatus {
     Idle,
     Walk,
@@ -16,6 +18,7 @@ enum class AnimationStatus {
     Ledge,
     Land,
     Dash,
+    Dead,
     last
 };
 
@@ -27,6 +30,7 @@ class Player
         void draw(const Coords& camera) const; // const: drawing does not modify member variables
         Coords position;
         static constexpr Coords size{12, 12};
+        bool respawn{};
     private:
         Coords velocity{0, 0};
         int fall_hurt = 0;
@@ -40,6 +44,9 @@ class Player
         bool on_right_wall{}; // Only valid if on_wall=true
         bool double_jump{};
         bool post_wall_jump{};
+        Collision real_last_tile_type{};
+        bool this_tile_kills_you{};
+        bool dead{};
         static constexpr double move_speed = 0.72;
         static constexpr double move_acceleration = 0.05;
         static constexpr double acc_mult_in_air = 0.3;
@@ -57,6 +64,7 @@ class Player
         static constexpr int dash_ticks = 48;
         static constexpr int dash_cooldown_ticks = 130;
         static constexpr double dash_vel = 1.6;
+        static constexpr int dead_ticks = 300;
 
         AnimationStatus animation_status = AnimationStatus::Idle;
         int animation_frame = 0;
@@ -72,7 +80,8 @@ class Player
             "bin/assets/Ducky/Wall Tech.png",
             "bin/assets/Ducky/Ledge Grab.png",
             "bin/assets/Ducky/Land.png",
-            "bin/assets/Ducky/Roll.png"
+            "bin/assets/Ducky/Roll.png",
+            "bin/assets/Ducky/Hurt.png"
         };
         static_assert(sprite_filepaths.size() == num_animations);
         static constexpr std::array animation_length{
@@ -84,10 +93,13 @@ class Player
             20, // AnimationStatus::Ledge
             20, // AnimationStatus::Land
             6, // AnimationStatus::Dash
+            50 // AnimationStatus::Dead
         };
         static_assert(animation_length.size() == num_animations);
         static constexpr int sprite_size = 64;
         static constexpr Coords draw_offset = { -26, -28 };
+
+        Tigr* death_overlay;
 };
 
 #endif

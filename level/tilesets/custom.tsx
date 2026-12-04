@@ -12,4 +12,48 @@
    <frame tileid="3" duration="200"/>
   </animation>
  </tile>
+ <tile id="16">
+  <properties>
+   <property name="deadly" type="bool" value="true"/>
+  </properties>
+ </tile>
+ <tile id="17">
+  <properties>
+   <property name="deadly" type="bool" value="true"/>
+  </properties>
+ </tile>
+ <tile id="18">
+  <properties>
+   <property name="deadly" type="bool" value="true"/>
+  </properties>
+ </tile>
+ <tile id="19">
+  <properties>
+   <property name="deadly" type="bool" value="true"/>
+  </properties>
+ </tile>
+ <tile id="32">
+  <properties>
+   <property name="collision" value="slabbottom"/>
+   <property name="deadly" type="bool" value="true"/>
+  </properties>
+ </tile>
+ <tile id="33">
+  <properties>
+   <property name="collision" value="slabright"/>
+   <property name="deadly" type="bool" value="true"/>
+  </properties>
+ </tile>
+ <tile id="34">
+  <properties>
+   <property name="collision" value="slabtop"/>
+   <property name="deadly" type="bool" value="true"/>
+  </properties>
+ </tile>
+ <tile id="35">
+  <properties>
+   <property name="collision" value="slableft"/>
+   <property name="deadly" type="bool" value="true"/>
+  </properties>
+ </tile>
 </tileset>

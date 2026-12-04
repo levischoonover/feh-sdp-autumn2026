@@ -50,6 +50,10 @@ enum class Collision
 {
     Block,
     Platform,
+    SlabTop,
+    SlabBottom,
+    SlabLeft,
+    SlabRight,
     None
 };
 
@@ -76,6 +80,8 @@ class Level
         int tile_size; // in pixels
         void draw_tile(int gid, int x, int y, float opacity = 1.0) const;
         std::queue<TileReplacement> tile_replacement_queue;
+        std::unordered_map<int, bool> death_tiles;
+        std::vector<bool> death_layer;
     private:
         std::vector<Layer> layers;
         std::vector<Tileset> tilesets;

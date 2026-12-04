@@ -63,14 +63,6 @@ void Level::draw_tile(int gid, int x, int y, float opacity) const{
 }
 
 template <typename T>
-bool in_vector(std::vector<T> v, T x) {
-    for (T y : v) {
-        if (x == y) return true;
-    }
-    return false;
-}
-
-template <typename T>
 T clamp(T min, T val, T max) {
     if (val < min) return min;
     if (val > max) return max;
@@ -87,7 +79,7 @@ Level::Level(Game& game)
     pugi::xml_node map_node = doc.child("map");
     tile_size = map_node.attribute("tilewidth").as_int();
 
-    std::vector<int> platform_tiles; // The GID's of tiles where collision = platform
+    std::unordered_map<int, Collision> tile_types;
 
     // Find all tilesets in map file
     for (pugi::xml_node tileset_node = map_node.child("tileset"); tileset_node; tileset_node = tileset_node.next_sibling("tileset")) {
@@ -114,7 +106,12 @@ Level::Level(Game& game)
             const std::string collision = tile_node.child("properties")
                 .find_child_by_attribute("property", "name", "collision")
                 .attribute("value").value();
-            if (collision == "platform") platform_tiles.push_back(gid);
+            if (collision == "platform") tile_types[gid] = Collision::Platform;
+            else if (collision == "slabtop") tile_types[gid] = Collision::SlabTop;
+            else if (collision == "slabbottom") tile_types[gid] = Collision::SlabBottom;
+            else if (collision == "slableft") tile_types[gid] = Collision::SlabLeft;
+            else if (collision == "slabright") tile_types[gid] = Collision::SlabRight;
+            else tile_types[gid] = Collision::Block;
 
             // Collectible
             const std::string c_type = tile_node.child("properties")
@@ -140,6 +137,9 @@ Level::Level(Game& game)
                 a.total_time = time;
                 animated_tiles[gid] = std::move(a);
             }
+
+            // Death
+            if (tile_node.child("properties").find_child_by_attribute("property", "name", "deadly").attribute("value").as_bool()) death_tiles[gid] = true;
         }
     }
 
@@ -181,9 +181,12 @@ Level::Level(Game& game)
             idx_start = idx_end + 1;
             idx_end = layer_text.find(',', idx_start);
 
-            // Add appropriate type to platform_tiles
+            // Add appropriate type to terrain_type
             // Only on the terrain layer
-            if (std::string(layer_node.attribute("name").value()) == "Terrain") terrain_type.push_back(tile_id == 0 ? Collision::None : in_vector(platform_tiles, tile_id) ? Collision::Platform : Collision::Block);
+            if (std::string(layer_node.attribute("name").value()) == "Terrain") {
+                terrain_type.push_back(tile_types.contains(tile_id) ? tile_types[tile_id] : tile_id == 0 ? Collision::None : Collision::Block);
+                death_layer.push_back(death_tiles.contains(tile_id));
+            }
         }
         layer_tiles.push_back(std::stoi(layer_text.substr(idx_start))); // Last one
 
