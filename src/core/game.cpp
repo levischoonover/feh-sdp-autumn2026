@@ -9,9 +9,6 @@ static Game::Statistics* g_stats = nullptr;
 Game::Game()
 {
     g_stats = &stats;
-    // TODO Load statistics, coins, and Collectibles layer from file
-    coins = 0;
-
     // Load HUD image
     hud_tigr = tigrLoadImage("bin/assets/HUD/Base-01.png");
 }
@@ -42,5 +39,5 @@ void Game::draw(const Level& level) const {
     level.draw_tile(level.coin_tile_gid, 0, 0);
     LCD.SetFontScale(0.5);
     LCD.SetFontColor(0x000000);
-    LCD.WriteAt(coins, 15, 1);
+    LCD.WriteAt(Game::ReturnStats()->coins, 15, 1);
 }

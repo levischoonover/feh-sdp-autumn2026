@@ -18,7 +18,6 @@ class Game
         ~Game();
         void draw(const Level& level) const;
         void save() const;
-        int coins;
         static Statistics* ReturnStats();
     private:
         Statistics stats;

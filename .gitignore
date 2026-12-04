@@ -7,3 +7,6 @@
 *.lo
 *.o
 *.obj
+
+.vscode
+.gitignore

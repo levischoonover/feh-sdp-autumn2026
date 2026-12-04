@@ -1,4 +1,5 @@
 #include "menu.h"
+#include "game.h"
 
 #include <FEHLCD.h>
 #include <FEHUtility.h>
@@ -12,19 +13,21 @@ namespace {
     const char *THANKS_CREDITS[]    = { "Paul Clingan" };
     const char *REFERENCE_CREDITS[] = { "OSU SDP Project Docs" };
 
-    // just stubs for now but later read in from config, satisfy persistence
-    const char *STATISTIC_ROWS[] = {
-        "TOTAL PLAY TIME  1:23:45",
-        "GAMES STARTED    7",
-        "GAMES COMPLETED  4",
-        "TOTAL DEATHS     12",
-        "HIGH SCORE       12340",
-        "LAST SCORE       0",
-        "COINS COLLECTED  42",
-        "LEVELS FINISHED  3",
+    struct StatRow {
+        const char* label;
+        int Game::Statistics::*field;   // pointer to a member of Statistics
     };
 
-    const int STATISTIC_ROW_COUNT = (int)(sizeof(STATISTIC_ROWS) / sizeof(STATISTIC_ROWS[0]));
+    // just stubs for now but later read in from config, satisfy persistence
+    static const StatRow STATISTIC_ROWS[] = {
+        {"COINS COLLECTED",  &Game::Statistics::coins},
+        {"JUMPS",            &Game::Statistics::jumps},
+        {"BLOCKS WALKED",    &Game::Statistics::blocks_walked},
+        {"TOTAL DEATHS",     &Game::Statistics::deaths},
+    };
+
+    static const int STATISTIC_ROW_COUNT = sizeof(STATISTIC_ROWS) / sizeof(STATISTIC_ROWS[0]);
+    static const int STAT_VALUE_X = 220;
     const char *STATISTIC_NOTE = "(PLACEHOLDER VALUES)";
     const int CONTENT_ROWS = 9; // rows that fit between title and bar
 
@@ -217,6 +220,16 @@ namespace {
         LCD.WriteAt(line, TEXT_LEFT_X, CONTENT_Y + row * ROW_PX);
     }
 
+    inline void WriteStatRow(int row, const StatRow &stat, const Game::Statistics *s, unsigned int color = WHITE)
+    {
+        if (s == NULL || row < 0 || row >= CONTENT_ROWS)
+        {
+            return;
+        }
+        WriteTextRow(row, stat.label, color);      // left column (sets the font color)
+        LCD.WriteAt(s->*(stat.field), STAT_VALUE_X, CONTENT_Y + row * ROW_PX);
+    }
+
     // writes a centred line of text at the given y
     void WriteCenteredLine(const char *text, int y, unsigned int color = WHITE)
     {
@@ -374,15 +387,16 @@ void Menu::ResumeOption()
 
 }
 
-// the statistics table with its placeholder values.
+// the statistics table
 void Menu::StatisticPage()
 {
     RunPage(&BACK_ONLY, 1, [] {
         DrawPageFrame();
         DrawPageTitle("STATISTICS");
+        const Game::Statistics *s = Game::ReturnStats();
         for (int row = 0; row < STATISTIC_ROW_COUNT; ++row) 
         {
-            WriteTextRow(row, STATISTIC_ROWS[row], WHITE);
+            WriteStatRow(row, STATISTIC_ROWS[row], s, WHITE);
         }
         WriteTextRow(CONTENT_ROWS - 1, STATISTIC_NOTE, GRAY);
         DrawButton(BACK_ONLY, false);                 // the bar that goes back

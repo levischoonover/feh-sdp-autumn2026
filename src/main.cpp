@@ -87,7 +87,7 @@ int main(int argc, char* argv[]) {
             player.tick(level, game);
             if (player.respawn) {
                 player = Player(level);
-                stats.deaths++;
+                stats->deaths++;
             }
             level.tick();
             elapsed -= ms_per_tick;

@@ -6,7 +6,7 @@
 
 constexpr double EPSILON = 0.000001;
 
-// TODO spikes
+// TODO player dash
 // TODO jump pads
 // TODO checkpoints
 
@@ -251,7 +251,7 @@ void Player::tick(Level& level, Game& game)
         // Consume collectible
         int tile_id = level.collectible_layer.tiles[idx];
         Collectible c_type = level.collectible_tiles[tile_id];
-        if (c_type == Collectible::Coin) game.coins++;
+        if (c_type == Collectible::Coin) game.ReturnStats()->coins++;
         if (c_type == Collectible::DoubleJump) {
             double_jump = true;
             level.tile_replacement_queue.push({ idx, tile_id, TimeNowMSec()+2000 }); // Level will put the doublejump item back after 3 seconds
