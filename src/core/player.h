@@ -14,6 +14,7 @@ enum class AnimationStatus {
     Fall,
     Wall,
     Ledge,
+    Land,
     last
 };
 
@@ -27,6 +28,7 @@ class Player
         static constexpr Coords size{12, 12};
     private:
         Coords velocity{0, 0};
+        int fall_hurt = 0;
         bool up_input_consumed{};
         bool up_input_buffered{};
         bool down_input_buffered{};
@@ -48,6 +50,8 @@ class Player
         static constexpr double air_resistance = 0.0015;
         static constexpr double wall_air_resistance = 0.1;
         static constexpr double ledge_jump_penalty = 0.75;
+        static constexpr double fall_hurt_threshold = 3.0;
+        static constexpr double fall_hurt_ticks = 100;
 
         AnimationStatus animation_status = AnimationStatus::Idle;
         int animation_frame = 0;
@@ -61,7 +65,8 @@ class Player
             "bin/assets/Ducky/Jump.png",
             "bin/assets/Ducky/Air Idle.png",
             "bin/assets/Ducky/Wall Tech.png",
-            "bin/assets/Ducky/Ledge Grab.png"
+            "bin/assets/Ducky/Ledge Grab.png",
+            "bin/assets/Ducky/Land.png"
         };
         static_assert(sprite_filepaths.size() == num_animations);
         static constexpr std::array animation_length{
@@ -71,6 +76,7 @@ class Player
             20, // AnimationStatus::Fall
             20, // AnimationStatus::Wall
             20, // AnimationStatus::Ledge
+            20, // AnimationStatus::Land
         };
         static_assert(animation_length.size() == num_animations);
         static constexpr int sprite_size = 64;

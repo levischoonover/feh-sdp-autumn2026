@@ -6,6 +6,9 @@
 
 constexpr double EPSILON = 0.000001;
 
+// TODO player dash
+// TODO jump pads
+// TODO checkpoints
 
 // Constructor
 Player::Player(const Level& level) : position{level.player_spawn.x, level.player_spawn.y - size.y} // Starting position
@@ -34,6 +37,12 @@ Player::Player(const Level& level) : position{level.player_spawn.x, level.player
 
 void Player::tick(Level& level, Game& game)
 {
+
+    if (fall_hurt > 0) {
+        fall_hurt--;
+        animation_frame++;
+        return;
+    }
 
     // Lambda for checking tile type at position
     auto idx_at_coords = [&level](const Coords &coords) {
@@ -97,8 +106,17 @@ void Player::tick(Level& level, Game& game)
     const double x2 = position.x + size.x - EPSILON;
     const double y1 = position.y + EPSILON;
     const double y2 = position.y + size.y - EPSILON;
-    if (velocity.y > 0 && (tile_at_coords({x1, y2}) == Collision::Block || tile_at_coords({x2, y2}) == Collision::Block)) { // Check lower left, lower right corner
+    if ( // Collision Down
+        (velocity.y > 0 && (tile_at_coords({x1, y2}) == Collision::Block || tile_at_coords({x2, y2}) == Collision::Block)) // Check lower left, lower right corner
+        || ( // Special case for platform collision
+            velocity.y > 0
+            && (!input_down || down_input_buffered)
+            && static_cast<int>(y2) / level.tile_size != static_cast<int>(y2 - velocity.y) / level.tile_size // Passed between block boundaries
+            && (tile_at_coords({x1, y2}) == Collision::Platform || tile_at_coords({x2, y2}) == Collision::Platform)
+        )
+    ) {
         position.y = static_cast<int>(position.y + size.y) / level.tile_size * level.tile_size - size.y;
+        if (velocity.y > fall_hurt_threshold) fall_hurt = fall_hurt_ticks;
         velocity.y = 0;
         on_ground = true;
         on_wall = false;
@@ -106,17 +124,6 @@ void Player::tick(Level& level, Game& game)
     if (velocity.y < 0 && (tile_at_coords({x1, y1}) == Collision::Block || tile_at_coords({x2, y1}) == Collision::Block)) { // Check upper left, upper right corner
         position.y = static_cast<int>(position.y + size.y) / level.tile_size * level.tile_size;
         velocity.y = 0;
-    }
-    if ( // Special case for platform collision
-        velocity.y > 0
-        && (!input_down || down_input_buffered)
-        && static_cast<int>(y2) / level.tile_size != static_cast<int>(y2 - velocity.y) / level.tile_size // Passed between block boundaries
-        && (tile_at_coords({x1, y2}) == Collision::Platform || tile_at_coords({x2, y2}) == Collision::Platform)
-    ) {
-        position.y = static_cast<int>(position.y + size.y) / level.tile_size * level.tile_size - size.y;
-        velocity.y = 0;
-        on_ground = true;
-        on_wall = false;
     }
     down_input_buffered = input_down;
 
@@ -177,7 +184,8 @@ void Player::tick(Level& level, Game& game)
     // Determine which animation
     // This is here because draw should be read only
     AnimationStatus new_as;
-    if (on_wall) new_as = on_ledge ? AnimationStatus::Ledge : AnimationStatus::Wall;
+    if (fall_hurt > 0) new_as = AnimationStatus::Land;
+    else if (on_wall) new_as = on_ledge ? AnimationStatus::Ledge : AnimationStatus::Wall;
     else if (velocity.y < 0) new_as = AnimationStatus::Jump;
     else if (velocity.y > 0) new_as = AnimationStatus::Fall;
     else if (velocity.x > 0.1 || velocity.x < -0.1) new_as = AnimationStatus::Walk;
@@ -197,12 +205,15 @@ void Player::draw(const Coords& camera) const
 
     size_t sprite_idx = static_cast<size_t>(animation_status);
 
+    int frame = animation_frame / animation_length[sprite_idx];
+    if (animation_status == AnimationStatus::Land && frame > 1) frame = 1; // Duck should stay on second frame of land animation
+
     tigrBlitAlpha(
         LCD.getScreen(), // Destination
         facing_right ? sprites[sprite_idx] : sprites_flipped[sprite_idx], // Source
         position.x - camera.x + draw_offset.x, // Destination x
         position.y - camera.y + draw_offset.y, // Destination y
-        animation_frame / animation_length[sprite_idx] * sprite_size % sprites[sprite_idx]->w, // Source x
+        frame * sprite_size % sprites[sprite_idx]->w, // Source x
         0, // Source y
         sprite_size, // Width
         sprite_size, // Height
