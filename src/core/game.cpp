@@ -31,7 +31,3 @@ void Game::draw(const Level& level) const {
     LCD.SetFontColor(0x000000);
     LCD.WriteAt(coins, 15, 1);
 }
-
-void Game::save() const {
-    // TODO Save statistics, coins, and Collectibles to a file
-}

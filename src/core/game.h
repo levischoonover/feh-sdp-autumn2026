@@ -1,12 +1,7 @@
 #ifndef GAME_H
 #define GAME_H
 
-struct Statistics
-{
-    int coins;
-    int jumps;
-    int blocks_walked;
-};
+#include "tigr.h"
 
 class Level;
 
@@ -17,11 +12,9 @@ class Game
         void draw(const Level& level) const;
         void save() const;
         int coins;
-        Statistics stats;
     private:
         Tigr* hud_tigr;
 
 };
-
 
 #endif
