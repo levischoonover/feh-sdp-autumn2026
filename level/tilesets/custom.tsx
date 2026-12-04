@@ -80,4 +80,24 @@
    <frame tileid="100" duration="150"/>
   </animation>
  </tile>
+ <tile id="112">
+  <properties>
+   <property name="collision" value="checkpoint"/>
+  </properties>
+ </tile>
+ <tile id="113">
+  <properties>
+   <property name="collision" value="checkpoint"/>
+  </properties>
+ </tile>
+ <tile id="128">
+  <properties>
+   <property name="collision" value="checkpoint"/>
+  </properties>
+ </tile>
+ <tile id="129">
+  <properties>
+   <property name="collision" value="checkpoint"/>
+  </properties>
+ </tile>
 </tileset>

@@ -35,6 +35,7 @@ class Player
         Coords velocity{0, 0};
         int fall_hurt = 0;
         int dash_remaining = 0;
+        bool touching_checkpoint{};
         bool up_input_consumed{};
         bool up_input_buffered{};
         bool down_input_buffered{};

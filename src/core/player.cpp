@@ -86,6 +86,16 @@ void Player::tick(Level& level, Game& game)
         return tt;
     };
 
+    if (tile_at_coords({position.x + size.x / 2, position.y + size.x / 2}) == Collision::Checkpoint) {
+        if (touching_checkpoint) {
+            // Save game
+            
+        }
+        touching_checkpoint = true;
+    } else {
+        touching_checkpoint = false;
+    }
+
     if (idx_at_coords(position) == -1) dead = true;
 
     if (input_dash && dash_remaining == 0) {

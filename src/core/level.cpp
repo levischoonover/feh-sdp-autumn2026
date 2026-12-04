@@ -112,6 +112,7 @@ Level::Level(Game& game)
             else if (collision == "slableft") tile_types[gid] = Collision::SlabLeft;
             else if (collision == "slabright") tile_types[gid] = Collision::SlabRight;
             else if (collision == "jump") tile_types[gid] = Collision::Jump;
+            else if (collision == "checkpoint") tile_types[gid] = Collision::Checkpoint;
             else tile_types[gid] = Collision::Block;
 
             // Collectible
