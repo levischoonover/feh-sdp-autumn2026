@@ -7,27 +7,7 @@
 #include <cstring>
 
 namespace {
-
-    // can be hard coded just some easy ones for now
-    const char *DEVELOPER_CREDITS[] = { "Ryan Lin", "Levi Schoonover" };
-    const char *THANKS_CREDITS[]    = { "Paul Clingan" };
-    const char *REFERENCE_CREDITS[] = { "OSU SDP Project Docs" };
-
-    // struct StatRow {
-    //     const char* label;
-    //     int field;
-    // };
-
-    // // just stubs for now but later read in from config, satisfy persistence
-    // StatRow STATISTIC_ROWS[] = {
-    //     {"COINS COLLECTED",  },
-    //     {"JUMPS",            &Game::Statistics::jumps},
-    //     {"BLOCKS WALKED",    &Game::Statistics::blocks_walked},
-    //     {"TOTAL DEATHS",     &Game::Statistics::deaths},
-    // };
-
     static const int STAT_VALUE_X = 220;
-    const char *STATISTIC_NOTE = "(PLACEHOLDER VALUES)";
     const int CONTENT_ROWS = 9; // rows that fit between title and bar
 
     struct ManualPageText {
@@ -40,27 +20,57 @@ namespace {
             "CONTROLS",
             "LEFT/RIGHT ARROWS = MOVE",
             "UP ARROW JUMPS",
-            "HOLD JUMP LONGER GOES UP",
+            "DOWN ARROW DROPS",
+            "SPACE DASHES",
             "",
-            "OBJECTIVE",
-            "REACH THE FLAG TO WIN",
-            "COLLECT COINS FOR POINTS",
+            "GAMEPLAY",
+            "REACH THE CHECKPOINTS",
             "PAGE 1 OF 2",
         },
         {   // page 2 -- 6 lines of content
-            "LIVES AND SCORING",
-            "YOU START WITH 3 LIVES",
-            "PITS AND SPIKES KILL YOU",
-            "ENEMIES DIE IN ONE HIT",
+            "COLLECT COINS",
+            "COLLECT COLLECTIBLES",
+            "SPIKES KILL YOU",
+            "BOUNCE PAD BOOSTS",
             "",
-            "SCORING",
-            "FLAG 500 PTS, COIN 100",
+            "",
+            "",
             "",
             "PAGE 2 OF 2",
         },
     };
 
     const int MANUAL_PAGE_COUNT = (int)(sizeof(MANUAL_PAGES) / sizeof(MANUAL_PAGES[0]));
+
+    struct CreditsPageText {
+        const char *lines[CONTENT_ROWS]; // one screen row per entry
+    };
+
+    // contents of the credits pages, split so each page fits on screen
+    const CreditsPageText CREDITS_PAGES[] = {
+        {   // page 1 -- developers and the first references
+            "DEVELOPERS",
+            "Ryan Lin, Levi Schoonover",
+            "REFERENCES",
+            "SDP Simulator",
+            "pugixml",
+            "Legacy Fantasy Pack",
+            "Ducky",
+            "Spikes",
+            "PAGE 1 OF 2",
+        },
+        {   // page 2 -- the rest of the references
+            "OpenGameArt",
+            "Platformer Pixel Art",
+            "Pixabay",
+            "C++ standard library",
+            "",
+            "",
+            "",
+            "",
+            "PAGE 2 OF 2",
+        },
+    };
 
     // PRECOMPUTED for coherent design
     const int CHAR_PX = 12;                 // horizontal advance of one character
@@ -236,30 +246,6 @@ namespace {
         LCD.WriteAt(text, CenteredLabelX(text, 0, LCD_WIDTH), y);
     }
 
-    // draws one credit slot for credits page
-    void DrawCreditSlot(int row, const char *text)
-    {
-        if (text != NULL && text[0] != '\0') 
-        {
-            WriteTextRow(row, text);
-            return;
-        }
-        LCD.SetFontColor(GRAY);
-        LCD.DrawHorizontalLine(CONTENT_Y + row * ROW_PX + 9,
-                            TEXT_LEFT_X,
-                            TEXT_LEFT_X + MAX_LINE_CHARS * CHAR_PX - 1);
-    }
-
-    // fills the credit slots of one heading
-    void DrawCreditSection(int &row, const char *heading, const char **entries, int entry_count)
-    {
-        WriteTextRow(row++, heading, WHITE);
-        for (int i = 0; i < entry_count && row < CONTENT_ROWS - 1; ++i) 
-        {
-            DrawCreditSlot(row++, entries[i]);
-        }
-    }
-
     // render page draws a whole page, RunPage() then waits for a click
     template <class PageRenderer>
     int RunPage(const Button boxes[], int box_count, PageRenderer render_page)
@@ -338,7 +324,7 @@ void Menu::MainMenu(const Game& game)
 
         const int choice = RunPage(MAIN_MENU_BOXES, MAIN_MENU_BOX_COUNT, [] {
             DrawPageFrame();
-            DrawPageTitle("PLATFORMER");
+            DrawPageTitle("ULTIMATE SUPER DUCKY");
             for (int i = 0; i < MAIN_MENU_BOX_COUNT; ++i) \
             {
                 DrawButton(MAIN_MENU_BOXES[i], false);
@@ -394,11 +380,10 @@ void Menu::StatisticPage(const Game& game)
         DrawPageTitle("STATISTICS");
 
         WriteStatRow(0, "COINS", game.stats.coins, WHITE);
-        WriteStatRow(1, "DEATHS", game.stats.deaths, WHITE);
-        WriteStatRow(2, "BLOCKS WALKED", game.stats.blocks_walked, WHITE);
-        WriteStatRow(3, "DEATHS", game.stats.deaths, WHITE);
+        WriteStatRow(1, "JUMPS", game.stats.jumps, WHITE);
+        WriteStatRow(2, "DEATHS", game.stats.deaths, WHITE);
+        WriteStatRow(3, "BLOCKS WALKED", game.stats.blocks_walked, WHITE);
 
-        WriteTextRow(CONTENT_ROWS - 1, STATISTIC_NOTE, GRAY);
         DrawButton(BACK_ONLY, false);                 // the bar that goes back
     });
 }
@@ -432,21 +417,33 @@ void Menu::ManualPage()
     }
 }
 
-// the credit slots, drawn from the lists at the top of this file
+// the credits, split over two pages, navigated with BACK / NEXT / PREV like the manual
 void Menu::CreditsPage()
 {
-    RunPage(&BACK_ONLY, 1, [] {
-        DrawPageFrame();
-        DrawPageTitle("CREDITS");
-        int row = 0;
-        DrawCreditSection(row, "DEVELOPERS", DEVELOPER_CREDITS,
-                          (int)(sizeof(DEVELOPER_CREDITS) / sizeof(DEVELOPER_CREDITS[0])));
-        DrawCreditSection(row, "SPECIAL THANKS", THANKS_CREDITS,
-                          (int)(sizeof(THANKS_CREDITS) / sizeof(THANKS_CREDITS[0])));
-        DrawCreditSection(row, "REFERENCES", REFERENCE_CREDITS,
-                          (int)(sizeof(REFERENCE_CREDITS) / sizeof(REFERENCE_CREDITS[0])));
-        DrawButton(BACK_ONLY, false);                 // the bar that goes back
-    });
+    Button boxes[2] = {
+        { BOX_X,       BAR_Y, HALF_BAR_W, BAR_H, "BACK"   },
+        { BAR_X_RIGHT, BAR_Y, HALF_BAR_W, BAR_H, "NEXT >" },
+    };
+    int page = 0;
+    while (true) {
+        const int choice = RunPage(boxes, 2, [&] {
+            DrawPageFrame();
+            DrawPageTitle("CREDITS");
+            const CreditsPageText &text = CREDITS_PAGES[page];
+            for (int row = 0; row < CONTENT_ROWS; ++row) {
+                WriteTextRow(row, text.lines[row], WHITE);
+            }
+            DrawButton(boxes[0], false);
+            DrawButton(boxes[1], false);
+        });
+
+        if (choice == 0)
+        {
+            return;                                   // BACK -> main menu
+        }
+        page = (page == 0) ? 1 : 0;                   // NEXT / PREV
+        boxes[1].label = (page == 0) ? "NEXT >" : "< PREV";
+    }
 }
 
 // shows the goodbye page, then closes the program.
