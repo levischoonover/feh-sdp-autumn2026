@@ -15,8 +15,6 @@ static const char* g_argv0 = nullptr;
 
 FEHSound respawn("level/sounds/respawn.wav");
 
-
-
 int main(int, char* argv[]) {
     constexpr unsigned long ms_per_tick = 5; // 200 tps
 
@@ -38,7 +36,16 @@ int main(int, char* argv[]) {
 
     g_argv0 = argv[0];
 
-    Menu::MainMenu(game);
+    // RESET wipes the save files inside the menu rebuild the game state
+    auto rebuild_after_reset = [&]() {
+        game = Game{argv[0]}; // Load game information from file
+        level.reset(game);
+        player = Player(level, game);
+        camera.x = player.position.x - (LCD_WIDTH - player.size.x) / 2;
+        camera.y = player.position.y - LCD_HEIGHT / 2.0;
+    };
+
+    if (Menu::MainMenu(game)) rebuild_after_reset();
 
     // Game loop
     while (true)
@@ -83,6 +90,6 @@ int main(int, char* argv[]) {
         game.draw(level);
         LCD.Update();
 
-        if (Keyboard.isPressed(KEY_ESCAPE)) Menu::PauseMenu(game);
+        if (Keyboard.isPressed(KEY_ESCAPE) && Menu::PauseMenu(game)) rebuild_after_reset();
     }
 }

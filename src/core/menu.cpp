@@ -5,6 +5,8 @@
 #include <FEHUtility.h>
 #include <cstdlib> // std::exit, size_t
 #include <cstring>
+#include <filesystem>   // save files next to the executable
+#include <system_error> // std::error_code
 
 namespace {
     static const int STAT_VALUE_X = 220;
@@ -93,6 +95,8 @@ namespace {
     const int MENU_ROW_1 = MENU_ROW_0 + MENU_ROW_STEP;   // 74
     const int MENU_ROW_2 = MENU_ROW_1 + MENU_ROW_STEP;   // 110
     const int MENU_ROW_3 = MENU_ROW_2 + MENU_ROW_STEP;   // 146
+    const int RESET_BOX_Y = MENU_ROW_3 + BOX_H + 3;      // 179: 3 px below CREDITS
+    const int RESET_BOX_H = 24;                          // ends 3 px above the QUIT bar
 
     const int BAR_Y = 206;                            // BACK / QUIT button bar
     const int BAR_H = 26;
@@ -100,7 +104,7 @@ namespace {
     const int BAR_X_RIGHT = BOX_X + HALF_BAR_W + 8;   // 164
 
     const int CONTENT_Y = 40;                         // y of the first page text row
-    const int MAIN_MENU_BOX_COUNT = 5;                // how many boxes on main menu
+    const int MAIN_MENU_BOX_COUNT = 6;                // how many boxes on main menu
     const int PAUSE_MENU_BOX_COUNT = 2;               // how many boxes on the pause menu
 
     struct Button {
@@ -271,6 +275,7 @@ namespace {
         { BOX_X, MENU_ROW_1, BOX_W, BOX_H, "STATISTICS" },
         { BOX_X, MENU_ROW_2, BOX_W, BOX_H, "INSTRUCTIONS" },
         { BOX_X, MENU_ROW_3, BOX_W, BOX_H, "CREDITS" },
+        { BOX_X, RESET_BOX_Y, BOX_W, RESET_BOX_H, "RESET" },
         { BOX_X, BAR_Y,      BOX_W, BAR_H, "QUIT" },
     };
 
@@ -281,9 +286,18 @@ namespace {
     
     // a content page with a single full-width BACK bar mainly for mock up
     const Button BACK_ONLY = { BOX_X, BAR_Y, BOX_W, BAR_H, "BACK" };
+
+    // deletes the save files game.cpp creates next to the executable
+    void EraseSaveFiles()
+    {
+        const std::filesystem::path save_dir = std::filesystem::current_path() / "bin";
+        std::error_code ec;
+        std::filesystem::remove(save_dir / "stats.txt", ec);
+        std::filesystem::remove(save_dir / "collectibles.txt", ec);
+    }
 }
 
-void Menu::PauseMenu(const Game& game)
+bool Menu::PauseMenu(const Game& game)
 {
     while (true) 
     {
@@ -304,8 +318,14 @@ void Menu::PauseMenu(const Game& game)
                 playing = true;
                 break;
             }
-            default: Menu::MainMenu(game);
-            playing = true;  
+            default: 
+                // BACK opens the main menu; a RESET chosen there also ends
+                // the pause session, and main has to rebuild the game
+                if (Menu::MainMenu(game)) 
+                {
+                    return true;
+                }
+                playing = true;  
         }
 
         if (playing == true)
@@ -313,11 +333,14 @@ void Menu::PauseMenu(const Game& game)
             break;
         }
     }
+    return false;
 }
 
 // Draws the main menu and keeps offering it until the user chooses QUIT.
-void Menu::MainMenu(const Game& game)
+// Returns true when RESET was chosen so the caller can rebuild the game
+bool Menu::MainMenu(const Game& game)
 {
+    bool reset = false;
     while (true) 
     {
         bool playing = false;
@@ -349,6 +372,13 @@ void Menu::MainMenu(const Game& game)
             {
                 break;
             }  
+            case 4: Menu::ResetOption(game);
+            {
+                Menu::PlayOption();   // a clean reset drops straight into a new game
+                reset = true;
+                playing = true;
+                break;
+            }
             default: Menu::QuitOption();     
         }
 
@@ -357,6 +387,7 @@ void Menu::MainMenu(const Game& game)
             break;
         }
     }
+    return reset;
 }
 
 // placeholder page for the game itself, wire the engine in later,
@@ -444,6 +475,24 @@ void Menu::CreditsPage()
         page = (page == 0) ? 1 : 0;                   // NEXT / PREV
         boxes[1].label = (page == 0) ? "NEXT >" : "< PREV";
     }
+}
+
+// wipes the save files and the values loaded from them, then confirms on
+void Menu::ResetOption(const Game& game)
+{
+    EraseSaveFiles();
+
+    Game& mutable_game = const_cast<Game&>(game);
+    mutable_game.stats = Statistics{};
+    mutable_game.collecibles_layer.clear();
+
+    DrawPageFrame();
+    DrawPageTitle("RESET");
+    const Button erased = { 40, 80, 240, 60, "SAVE DATA ERASED" };
+    DrawButton(erased, true);
+    WriteCenteredLine("STARTING A NEW GAME", 160, WHITE);
+    LCD.Update();
+    Sleep(1200);
 }
 
 // shows the goodbye page, then closes the program.
