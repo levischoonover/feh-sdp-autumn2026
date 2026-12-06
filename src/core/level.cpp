@@ -200,8 +200,11 @@ Level::Level(Game& game)
 
         // Append layer
         if (std::string(layer_node.attribute("name").value()) == "Collectibles") {
-            // TODO if game has a collectibles layer loaded, use that instead
-            collectible_layer = { std::move(layer_tiles), {1.0, 1.0}, 1.0 };
+            if (game.collecibles_layer.empty()) {
+                collectible_layer = { std::move(layer_tiles), {1.0, 1.0}, 1.0 };
+            } else {
+                collectible_layer = { std::move(game.collecibles_layer), {1.0, 1.0}, 1.0 };
+            }
         } else {
             layers.push_back({
                 std::move(layer_tiles), // Tiles: we won't need this anymore to std::move

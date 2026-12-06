@@ -42,13 +42,20 @@ Game::Game(char* argv0)
     }
     in >> stats.coins >> stats.jumps >> stats.blocks_walked >> stats.deaths >> stats.player_spawn_x >> stats.player_spawn_y;
     in.close(); // release the file before we ever write to it
+
+    std::ifstream in_collectibles = read_next_to_exe(g_argv0, "collectibles.txt");
+    if (!in_collectibles.is_open()) {
+        load_fail2();
+    }
+    int v;
+    while (in_collectibles >> v) collecibles_layer.push_back(v);
 }
 
 Game::~Game()
 {
 }
 
-void Game::save() {
+void Game::save(const Level& level) {
     std::ofstream out = write_next_to_exe(g_argv0, "stats.txt");
     if (!out.is_open()) return;
 
@@ -58,6 +65,13 @@ void Game::save() {
         << stats.deaths << ' '
         << stats.player_spawn_x << ' '
         << stats.player_spawn_y << '\n';
+
+    std::ofstream out_collectibles = write_next_to_exe(g_argv0, "collectibles.txt");
+    if (!out_collectibles.is_open()) return;
+
+    for (auto c : level.collectible_layer.tiles) {
+        out_collectibles << c << ' ';
+    }
 }
 
 

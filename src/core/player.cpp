@@ -6,9 +6,6 @@
 
 constexpr double EPSILON = 0.000001;
 
-// TODO jump pads
-// TODO checkpoints
-
 // Constructor
 Player::Player(const Level& level, const Game& game)
 : position{
@@ -286,7 +283,7 @@ void Player::tick(Level& level, Game& game)
             // Save game
             game.stats.player_spawn_x = position.x;
             game.stats.player_spawn_y = position.y;
-            game.save();
+            game.save(level);
             level.confetti_start = TimeNowMSec();
             level.confetti_location = {position.x + size.x / 2 - 64, position.y + size.y / 2 - 64};
         }
