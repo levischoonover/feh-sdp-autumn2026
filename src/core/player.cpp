@@ -13,6 +13,7 @@ FEHSound dash("level/sounds/dash.wav");
 FEHSound bounce("level/sounds/bounce.wav");
 FEHSound checkpoint("level/sounds/checkpoint.wav");
 FEHSound drop("level/sounds/drop.wav");
+FEHSound death("level/sounds/death.wav");
 
 // Constructor
 Player::Player(const Level& level, const Game& game)
@@ -47,7 +48,6 @@ Player::Player(const Level& level, const Game& game)
 
 void Player::tick(Level& level, Game& game)
 {
-
     double starting_stats_x = position.x;
 
     if (dead) {
@@ -97,7 +97,12 @@ void Player::tick(Level& level, Game& game)
         return tt;
     };
 
-    if (idx_at_coords(position) == -1) dead = true;
+    if (idx_at_coords(position) == -1)
+    {
+        dead = true;
+        death.setVolume(0.1);
+        death.play();
+    } 
 
     if (input_dash && dash_remaining == 0) {
         dash_remaining = dash_ticks;
@@ -205,6 +210,8 @@ void Player::tick(Level& level, Game& game)
         on_wall = false;
         if (this_tile_kills_you && real_last_tile_type != Collision::SlabTop) {
             dead = true;
+            death.setVolume(0.1);
+            death.play();
             velocity.y = -jump_strength;
         }
     }
@@ -213,6 +220,8 @@ void Player::tick(Level& level, Game& game)
         velocity.y = 0;
         if (this_tile_kills_you && real_last_tile_type != Collision::SlabBottom) {
             dead = true;
+            death.setVolume(0.1);
+            death.play();
             velocity.y = jump_strength;
         }
     }
@@ -251,6 +260,8 @@ void Player::tick(Level& level, Game& game)
         if (velocity.x > 0 && (tile_at_coords({x2b, y1b}) == Collision::Block || tile_at_coords({x2b, y2b}) == Collision::Block)) { // Check upper right, lower right corner
             if (this_tile_kills_you && real_last_tile_type != Collision::SlabLeft) {
                 dead = true;
+                death.setVolume(0.1);
+                death.play();
                 velocity.x = -jump_strength;
             } else {
                 latch_onto_wall({x2b, y1b});
@@ -261,6 +272,8 @@ void Player::tick(Level& level, Game& game)
         if (velocity.x < 0 && (tile_at_coords({x1b, y1b}) == Collision::Block || tile_at_coords({x1b, y2b}) == Collision::Block)) { // Check upper left, lower left corner
             if (this_tile_kills_you && real_last_tile_type != Collision::SlabRight) {
                 dead = true;
+                death.setVolume(0.1);
+                death.play();
                 velocity.x = jump_strength;
             } else {
                 latch_onto_wall({x1b, y1b});
