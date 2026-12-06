@@ -1,10 +1,17 @@
 #include <FEHLCD.h>
 #include <FEHKeyboard.h>
 #include <FEHUtility.h>
+#include "FEHSound.h"
 
 #include "player.h"
 
 constexpr double EPSILON = 0.000001;
+
+FEHSound jump("level/sounds/jump.wav");
+FEHSound coin("level/sounds/coin.wav");
+FEHSound dash("level/sounds/dash.wav");
+FEHSound bounce("level/sounds/bounce.wav");
+FEHSound checkpoint("level/sounds/checkpoint.wav");
 
 // Constructor
 Player::Player(const Level& level, const Game& game)
@@ -96,6 +103,8 @@ void Player::tick(Level& level, Game& game)
         animation_frame = 0;
         velocity.x = (facing_right ? 1 : -1) * dash_vel;
         velocity.y = 0;
+        dash.setVolume(1);
+        dash.play();
     }
 
     if (dash_remaining > 0) {
@@ -150,6 +159,8 @@ void Player::tick(Level& level, Game& game)
             on_wall = false; 
         }
         game.stats.jumps++;
+        jump.setVolume(0.01);
+        jump.play();
     } else {
         // Gravity
         if (!(on_wall && on_ledge)) velocity.y += gravity * ((velocity.y < 0 && !post_jump_pad) ? (input_up ? gravity_mult_input_held : gravity_mult_input_released) : 1);
@@ -256,11 +267,15 @@ void Player::tick(Level& level, Game& game)
     if (this_tile_jump_pad) {
         velocity.y = -jump_pad_velocity;
         post_jump_pad = true;
+        bounce.setVolume(0.1);
+        bounce.play();
     }
     tile_at_coords({position.x + size.x / 2, position.y + size.y - EPSILON});
     if (velocity.y == 0 && this_tile_jump_pad) {
         velocity.y = -jump_pad_velocity;
         post_jump_pad = true;
+        bounce.setVolume(0.1);
+        bounce.play();
     }
 
     // Check for collision with collectibles
@@ -269,7 +284,12 @@ void Player::tick(Level& level, Game& game)
         // Consume collectible
         int tile_id = level.collectible_layer.tiles[idx];
         Collectible c_type = level.collectible_tiles[tile_id];
-        if (c_type == Collectible::Coin) game.stats.coins++;
+        if (c_type == Collectible::Coin)
+        {
+            game.stats.coins++;
+            coin.setVolume(0.1);
+            coin.play();
+        }
         if (c_type == Collectible::DoubleJump) {
             double_jump = true;
             level.tile_replacement_queue.push({ idx, tile_id, TimeNowMSec()+2000 }); // Level will put the doublejump item back after 3 seconds
@@ -280,6 +300,8 @@ void Player::tick(Level& level, Game& game)
 
     if (tile_at_coords({position.x + size.x / 2, position.y + size.x / 2}) == Collision::Checkpoint) {
         if (!touching_checkpoint) {
+            checkpoint.setVolume(0.1);
+            checkpoint.play();
             // Save game
             game.stats.player_spawn_x = position.x;
             game.stats.player_spawn_y = position.y;
