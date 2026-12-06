@@ -1,21 +1,21 @@
 #include <FEHLCD.h>
 #include <FEHUtility.h>
 #include <FEHKeyboard.h>
-#include <filesystem>
-#include <fstream>
-#include <iostream>
+
+#include <vector>
 
 #include "core/menu.h"
 #include "core/player.h"
 #include "core/level.h"
 #include "core/game.h"
+#include "core/mob.h"
 
 static const char* g_argv0 = nullptr;
 
 
 
 
-int main(int argc, char* argv[]) {
+int main(int, char* argv[]) {
     constexpr unsigned long ms_per_tick = 5; // 200 tps
 
     // reset time and grab initial time

@@ -22,7 +22,7 @@ class Game
         Game(char* argv0);
         ~Game();
         void draw(const Level& level) const;
-        void save(const Level& level);
+        void save(Level& level);
         Statistics stats;
         std::vector<int> collecibles_layer;
     private:

@@ -8,6 +8,7 @@
 #include <tigr.h>
 
 #include "types.h"
+#include "mob.h"
 
 struct Tileset
 {
@@ -89,6 +90,8 @@ class Level
         static constexpr int confetti_time = 16*64/5;
         Coords confetti_location;
         void reset(Game& game);
+        void save();
+        std::vector<Mob> mobs;
     private:
         std::vector<Layer> layers;
         std::vector<Tileset> tilesets;

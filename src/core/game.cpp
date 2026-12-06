@@ -55,7 +55,9 @@ Game::~Game()
 {
 }
 
-void Game::save(const Level& level) {
+void Game::save(Level& level) {
+    level.save();
+
     std::ofstream out = write_next_to_exe(g_argv0, "stats.txt");
     if (!out.is_open()) return;
 

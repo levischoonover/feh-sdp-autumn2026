@@ -7,6 +7,7 @@
 
 #include "level.h"
 #include "game.h"
+#include "mob.h"
 
 Tigr* tigr_from_image_node(pugi::xml_node inode) {
     const std::string img_full_path = inode.attribute("source").value();
@@ -224,9 +225,26 @@ Level::Level(Game& game)
         // Search for spawn point
         pugi::xml_node start_obj = objectgroup_node.find_child_by_attribute("object", "name", "Start");
         if (start_obj) {
-            player_spawn.x = start_obj.attribute("x").as_int();
-            player_spawn.y = start_obj.attribute("y").as_int();
+            player_spawn.x = start_obj.attribute("x").as_double();
+            player_spawn.y = start_obj.attribute("y").as_double();
             break;
+        }
+
+        // Add mob spawnpoints
+        for (pugi::xml_node obj_node = map_node.child("object"); obj_node; obj_node = obj_node.next_sibling("object")) {
+            std::string name = obj_node.attribute("name").value();
+            Coords sp {
+                obj_node.attribute("x").as_double(),
+                obj_node.attribute("y").as_double()
+            };
+            // mobs.emplace(name == "Spawn Bee" ? MobType::Bee : name == "Spawn Boar" ? MobType::Boar : name == "Spawn Snail" ? MobType::Snail : MobType::None);
+            if (name == "Spawn Bee") {
+                mobs.push_back(Bee{sp});
+            } else if (name == "Spawn Boar") {
+                mobs.push_back(Boar{sp});
+            } else if (name == "Spawn Snail") {
+                mobs.push_back(Snail{sp});
+            }
         }
     }
 
@@ -240,6 +258,11 @@ void Level::tick() {
             tile_replacement_queue.pop();
             collectible_layer.tiles[trq_item.idx] = trq_item.tile_id;
         }
+    }
+
+    // Tick mobs
+    for (auto& mob : mobs) {
+        mob.tick(*this);
     }
 }
 
@@ -316,6 +339,20 @@ void Level::draw(Coords camera) const
     }
     draw_layer(collectible_layer);
     if (TimeNowMSec() - confetti_start < 1000) draw_tile(1000000, confetti_location.x - camera.x, confetti_location.y - camera.y, 1.0, 128);
+
+    // Draw mobs
+    for (const auto& mob : mobs) {
+        mob.draw(camera);
+    }
+}
+
+void Level::save() {
+    // Put all tiles back (doublejumps)
+    while (!tile_replacement_queue.empty()) {
+        TileReplacement trq_item = tile_replacement_queue.front();
+        tile_replacement_queue.pop();
+        collectible_layer.tiles[trq_item.idx] = trq_item.tile_id;
+    }
 }
 
 
