@@ -6,6 +6,14 @@
 class Level;
 
 
+enum class MobType {
+    Bee,
+    Boar,
+    Snail,
+    None
+};
+
+
 enum class AnimationStatusBee {
     Fly,
     Attack,
@@ -34,94 +42,28 @@ struct CoordsInt {
 class Mob
 {
     public:
-        Mob(Coords sp);
+        Mob(Coords sp, MobType mt);
         void tick(const Level& level);
         void draw(const Coords& camera) const;
         Coords position;
         Coords size;
     private:
+        MobType mt;
+
         Coords velocity{};
         static constexpr double move_speed = 0.72;
         static constexpr double gravity = 0.028;
-
+        int animation_frame = 0;
         bool facing_right;
 
-};
-
-
-class Bee : public Mob
-{
-    public:
-        Bee(Coords sp);
-    private:
-        AnimationStatusBee animation_status{};
-        static constexpr size_t num_animations = static_cast<size_t>(AnimationStatusBee::last);
-        std::array<Tigr*, num_animations> sprites;
-        std::array<Tigr*, num_animations> sprites_flipped;
-        static constexpr std::array sprite_filepaths{
-            "bin/assets/Mob/Small Bee/Fly-Sheet.png",
-            "bin/assets/Mob/Small Bee/Attack-Sheet.png"
-        };
-        static_assert(sprite_filepaths.size() == num_animations);
-        static constexpr std::array animation_length{
-            20,
-            20
-        };
-        static_assert(animation_length.size() == num_animations);
-        static constexpr CoordsInt sprite_size = { 64, 64 };
-        static constexpr Coords draw_offset = { -32, -32 };
-
-};
-
-
-class Boar : public Mob
-{
-    public:
-        Boar(Coords sp);
-    private:
-        AnimationStatusBoar animation_status{};
-        static constexpr size_t num_animations = static_cast<size_t>(AnimationStatusBoar::last);
-        std::array<Tigr*, num_animations> sprites;
-        std::array<Tigr*, num_animations> sprites_flipped;
-        static constexpr std::array sprite_filepaths{
-            "bin/assets/Mob/Boar/Walk/Walk-Base-Sheet.png",
-            "bin/assets/Mob/Boar/Run/Run-Sheet.png"
-        };
-        static_assert(sprite_filepaths.size() == num_animations);
-        static constexpr std::array animation_length{
-            20,
-            20
-        };
-        static_assert(animation_length.size() == num_animations);
-        static constexpr CoordsInt sprite_size = { 48, 32 };
-        static constexpr Coords draw_offset = { -24, -16 };
-};
-
-
-
-class Snail : public Mob
-{
-    public:
-        Snail(Coords sp);
-    private:
-        AnimationStatusSnail animation_status{};
-        static constexpr size_t num_animations = static_cast<size_t>(AnimationStatusSnail::last);
-        std::array<Tigr*, num_animations> sprites;
-        std::array<Tigr*, num_animations> sprites_flipped;
-        static constexpr std::array sprite_filepaths{
-            "bin/assets/Mob/Snail/walk-Sheet.png",
-            "bin/assets/Mob/Snail/Hide-Sheet.png",
-            "bin/assets/Mob/Snail/Unhide-Sheet.png"
-        };
-        static_assert(sprite_filepaths.size() == num_animations);
-        static constexpr std::array animation_length{
-            20,
-            20,
-            20
-        };
-        static_assert(animation_length.size() == num_animations);
-        static constexpr CoordsInt sprite_size = { 48, 32 };
-        static constexpr Coords draw_offset = { -24, -16 };
+        size_t animation_index;
+        size_t num_animations;
+        std::vector<Tigr*> sprites;
+        std::vector<Tigr*> sprites_flipped;
+        std::vector<char*> sprite_filepaths;
+        std::vector<int> animation_length;
+        CoordsInt sprite_size;
+        Coords draw_offset;
 
 };
 

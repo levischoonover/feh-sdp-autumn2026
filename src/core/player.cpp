@@ -11,10 +11,11 @@ FEHSound jump("level/sounds/jump.wav");
 FEHSound coin("level/sounds/coin.wav");
 FEHSound dash("level/sounds/dash.wav");
 FEHSound bounce("level/sounds/bounce.wav");
-FEHSound checkpoint("level/sounds/checkpoint.wav");
+FEHSound checkpoint2("level/sounds/checkpoint2.wav");
 FEHSound drop("level/sounds/drop.wav");
 FEHSound death("level/sounds/death.wav");
 FEHSound death2("level/sounds/minecraft damage.wav");
+FEHSound doublejump("level/sounds/doublejump.wav");
 
 // Constructor
 Player::Player(const Level& level, const Game& game)
@@ -49,6 +50,15 @@ Player::Player(const Level& level, const Game& game)
 
 void Player::tick(Level& level, Game& game)
 {
+
+    auto die = [&]() {
+        dead = true;
+        death.setVolume(0.3);
+        death.play();
+        death2.setVolume(0.3);
+        death2.play();
+    };
+
     double starting_stats_x = position.x;
 
     if (dead) {
@@ -98,14 +108,7 @@ void Player::tick(Level& level, Game& game)
         return tt;
     };
 
-    if (idx_at_coords(position) == -1)
-    {
-        dead = true;
-        death.setVolume(0.3);
-        death.play();
-        death2.setVolume(0.3);
-        death2.play();
-    } 
+    if (idx_at_coords(position) == -1) die();
 
     if (input_dash && dash_remaining == 0) {
         dash_remaining = dash_ticks;
@@ -168,7 +171,7 @@ void Player::tick(Level& level, Game& game)
             on_wall = false; 
         }
         game.stats.jumps++;
-        jump.setVolume(0.01);
+        jump.setVolume(0.2);
         jump.play();
     } else {
         // Gravity
@@ -205,18 +208,14 @@ void Player::tick(Level& level, Game& game)
         if (velocity.y > fall_hurt_threshold)
         {
             fall_hurt = fall_hurt_ticks;
-            drop.setVolume(0.1);
+            drop.setVolume(1);
             drop.play();
         }
         velocity.y = 0;
         on_ground = true;
         on_wall = false;
         if (this_tile_kills_you && real_last_tile_type != Collision::SlabTop) {
-            dead = true;
-            death.setVolume(0.3);
-            death.play();
-            death2.setVolume(0.3);
-            death2.play();
+            die();
             velocity.y = -jump_strength;
         }
     }
@@ -224,11 +223,7 @@ void Player::tick(Level& level, Game& game)
         position.y = static_cast<int>(position.y + size.y) / level.tile_size * level.tile_size - (real_last_tile_type == Collision::SlabTop ? level.tile_size / 2 : 0);
         velocity.y = 0;
         if (this_tile_kills_you && real_last_tile_type != Collision::SlabBottom) {
-            dead = true;
-            death.setVolume(0.3);
-            death.play();
-            death2.setVolume(0.3);
-            death2.play();
+            die();
             velocity.y = jump_strength;
         }
     }
@@ -266,11 +261,7 @@ void Player::tick(Level& level, Game& game)
 
         if (velocity.x > 0 && (tile_at_coords({x2b, y1b}) == Collision::Block || tile_at_coords({x2b, y2b}) == Collision::Block)) { // Check upper right, lower right corner
             if (this_tile_kills_you && real_last_tile_type != Collision::SlabLeft) {
-                dead = true;
-                death.setVolume(0.3);
-                death.play();
-                death2.setVolume(0.3);
-                death2.play();
+                die();
                 velocity.x = -jump_strength;
             } else {
                 latch_onto_wall({x2b, y1b});
@@ -280,11 +271,7 @@ void Player::tick(Level& level, Game& game)
         }
         if (velocity.x < 0 && (tile_at_coords({x1b, y1b}) == Collision::Block || tile_at_coords({x1b, y2b}) == Collision::Block)) { // Check upper left, lower left corner
             if (this_tile_kills_you && real_last_tile_type != Collision::SlabRight) {
-                dead = true;
-                death.setVolume(0.3);
-                death.play();
-                death2.setVolume(0.3);
-                death2.play();
+                die();
                 velocity.x = jump_strength;
             } else {
                 latch_onto_wall({x1b, y1b});
@@ -297,14 +284,14 @@ void Player::tick(Level& level, Game& game)
     if (this_tile_jump_pad) {
         velocity.y = -jump_pad_velocity;
         post_jump_pad = true;
-        bounce.setVolume(0.1);
+        bounce.setVolume(0.4);
         bounce.play();
     }
     tile_at_coords({position.x + size.x / 2, position.y + size.y - EPSILON});
     if (velocity.y == 0 && this_tile_jump_pad) {
         velocity.y = -jump_pad_velocity;
         post_jump_pad = true;
-        bounce.setVolume(0.1);
+        bounce.setVolume(0.4);
         bounce.play();
     }
 
@@ -317,12 +304,14 @@ void Player::tick(Level& level, Game& game)
         if (c_type == Collectible::Coin)
         {
             game.stats.coins++;
-            coin.setVolume(0.1);
+            coin.setVolume(0.25);
             coin.play();
         }
         if (c_type == Collectible::DoubleJump) {
             double_jump = true;
             level.tile_replacement_queue.push({ idx, tile_id, TimeNowMSec()+2000 }); // Level will put the doublejump item back after 3 seconds
+            doublejump.setVolume(0.1);
+            doublejump.play();
         }
 
         level.collectible_layer.tiles[idx] = 0;
@@ -330,8 +319,8 @@ void Player::tick(Level& level, Game& game)
 
     if (tile_at_coords({position.x + size.x / 2, position.y + size.x / 2}) == Collision::Checkpoint) {
         if (!touching_checkpoint) {
-            checkpoint.setVolume(0.1);
-            checkpoint.play();
+            checkpoint2.setVolume(0.2);
+            checkpoint2.play();
             // Save game
             game.stats.player_spawn_x = position.x;
             game.stats.player_spawn_y = position.y;

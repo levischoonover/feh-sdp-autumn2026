@@ -227,24 +227,18 @@ Level::Level(Game& game)
         if (start_obj) {
             player_spawn.x = start_obj.attribute("x").as_double();
             player_spawn.y = start_obj.attribute("y").as_double();
-            break;
         }
 
         // Add mob spawnpoints
-        for (pugi::xml_node obj_node = map_node.child("object"); obj_node; obj_node = obj_node.next_sibling("object")) {
+        for (pugi::xml_node obj_node = objectgroup_node.child("object"); obj_node; obj_node = obj_node.next_sibling("object")) {
             std::string name = obj_node.attribute("name").value();
             Coords sp {
                 obj_node.attribute("x").as_double(),
                 obj_node.attribute("y").as_double()
             };
-            // mobs.emplace(name == "Spawn Bee" ? MobType::Bee : name == "Spawn Boar" ? MobType::Boar : name == "Spawn Snail" ? MobType::Snail : MobType::None);
-            if (name == "Spawn Bee") {
-                mobs.push_back(Bee{sp});
-            } else if (name == "Spawn Boar") {
-                mobs.push_back(Boar{sp});
-            } else if (name == "Spawn Snail") {
-                mobs.push_back(Snail{sp});
-            }
+            if (name == "Spawn Bee") mobs.emplace_back(sp, MobType::Bee);
+            else if (name == "Spawn Boar") mobs.emplace_back(sp, MobType::Boar);
+            else if (name == "Spawn Snail") mobs.emplace_back(sp, MobType::Snail);
         }
     }
 
