@@ -87,9 +87,11 @@ void Player::tick(Level& level, Game& game)
     };
 
     if (tile_at_coords({position.x + size.x / 2, position.y + size.x / 2}) == Collision::Checkpoint) {
-        if (touching_checkpoint) {
+        if (!touching_checkpoint) {
             // Save game
             game.save();
+            level.confetti_start = TimeNowMSec();
+            level.confetti_location = {position.x + size.x / 2 - 64, position.y + size.y / 2 - 64};
         }
         touching_checkpoint = true;
     } else {
@@ -142,7 +144,7 @@ void Player::tick(Level& level, Game& game)
         && !up_input_consumed
     ) {
         // Jump
-        velocity.y = -jump_strength;
+        if (velocity.y > -jump_strength) velocity.y = -jump_strength;
         up_input_consumed = true;
         double_jump = false;
         if (on_wall) {

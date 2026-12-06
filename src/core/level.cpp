@@ -29,13 +29,14 @@ void load_fail() {
     Sleep(999999999);
 }
 
-void Level::draw_tile(int gid, int x, int y, float opacity) const{
+void Level::draw_tile(int gid, int x, int y, float opacity, int tile_size2) const{
+    if (tile_size2 == 0) tile_size2 = tile_size;
     if (gid == 0) return; // Empty tile
 
     // Check if it's an animation
     if (animated_tiles.contains(gid)) {
         Animation anim = animated_tiles.at(gid);
-        int time = TimeNowMSec() % anim.total_time;
+        int time = (tile_size2 == 128 ? TimeNowMSec() - confetti_start : TimeNowMSec()) % anim.total_time;
         int i = 0;
         while (i + 1 < anim.frame_times.size() && anim.frame_times[i + 1] <= time) i++;
         gid = anim.frames[i];
@@ -54,10 +55,10 @@ void Level::draw_tile(int gid, int x, int y, float opacity) const{
         tileset.tigr, // Source
         x, // Destination x
         y, // Destination y
-        (gid - tileset.first_gid) * tile_size % tileset.tigr->w, // Source x
-        (gid - tileset.first_gid) * tile_size / tileset.tigr->w * tile_size, // Source y
-        tile_size, // Width
-        tile_size, // Height
+        (gid - tileset.first_gid) * tile_size2 % tileset.tigr->w, // Source x
+        (gid - tileset.first_gid) * tile_size2 / tileset.tigr->w * tile_size2, // Source y
+        tile_size2, // Width
+        tile_size2, // Height
         opacity // Alpha
     );
 }
@@ -81,20 +82,13 @@ Level::Level(Game& game)
 
     std::unordered_map<int, Collision> tile_types;
 
-    // Find all tilesets in map file
-    for (pugi::xml_node tileset_node = map_node.child("tileset"); tileset_node; tileset_node = tileset_node.next_sibling("tileset")) {
-        // Process tileset
-
-        // Open tileset file from path
-        const std::string source_path = tileset_node.attribute("source").value();
-        const std::string real_source_path = "bin/tilesets" + source_path.substr(source_path.find_last_of('/'));
+    auto process_tileset = [&](const std::string& real_source_path, const int first_gid) {
         pugi::xml_document ts_doc;
         pugi::xml_parse_result ts_result = ts_doc.load_file(real_source_path.c_str());
         if (!ts_result) load_fail();
         pugi::xml_node ts_node = ts_doc.child("tileset");
 
         // Append tileset
-        const int first_gid = tileset_node.attribute("firstgid").as_int();
         Tigr* const tigr = tigr_from_image_node(ts_node.child("image"));
         tilesets.push_back({ first_gid, tigr });
 
@@ -145,7 +139,17 @@ Level::Level(Game& game)
             // Death
             if (tile_node.child("properties").find_child_by_attribute("property", "name", "deadly").attribute("value").as_bool()) death_tiles[gid] = true;
         }
+    };
+
+    // Find all tilesets in map file
+    for (pugi::xml_node tileset_node = map_node.child("tileset"); tileset_node; tileset_node = tileset_node.next_sibling("tileset")) {
+        // Process tileset
+        const std::string source_path = tileset_node.attribute("source").value();
+        const std::string real_source_path = "bin/tilesets" + source_path.substr(source_path.find_last_of('/'));
+        process_tileset(real_source_path, tileset_node.attribute("firstgid").as_int());
     }
+
+    process_tileset("bin/tilesets/Confetti.tsx", 1000000);
 
     // Find all imagelayers in map file
     for (pugi::xml_node imglayer_node = map_node.child("imagelayer"); imglayer_node; imglayer_node = imglayer_node.next_sibling("imagelayer")) {
@@ -307,4 +311,5 @@ void Level::draw(Coords camera) const
         draw_layer(layer);
     }
     draw_layer(collectible_layer);
+    if (TimeNowMSec() - confetti_start < 1000) draw_tile(1000000, confetti_location.x - camera.x, confetti_location.y - camera.y, 1.0, 128);
 }
