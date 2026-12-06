@@ -201,6 +201,7 @@ Level::Level(Game& game)
         // Append layer
         if (std::string(layer_node.attribute("name").value()) == "Collectibles") {
             if (game.collecibles_layer.empty()) {
+                collectible_layer_original = { layer_tiles, {1.0, 1.0}, 1.0 };
                 collectible_layer = { std::move(layer_tiles), {1.0, 1.0}, 1.0 };
             } else {
                 collectible_layer = { std::move(game.collecibles_layer), {1.0, 1.0}, 1.0 };
@@ -315,4 +316,13 @@ void Level::draw(Coords camera) const
     }
     draw_layer(collectible_layer);
     if (TimeNowMSec() - confetti_start < 1000) draw_tile(1000000, confetti_location.x - camera.x, confetti_location.y - camera.y, 1.0, 128);
+}
+
+
+void Level::reset(Game& game) {
+    if (game.collecibles_layer.empty()) {
+        collectible_layer = collectible_layer_original;
+    } else {
+        collectible_layer = { std::move(game.collecibles_layer), {1.0, 1.0}, 1.0 };
+    }
 }

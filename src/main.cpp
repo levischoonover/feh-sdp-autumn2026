@@ -55,6 +55,8 @@ int main(int argc, char* argv[]) {
         while (elapsed >= ms_per_tick) {
             player.tick(level, game);
             if (player.respawn) {
+                game = Game{argv[0]}; // Load game information from file
+                level.reset(game);
                 player = Player(level, game);
                 game.stats.deaths++;
                 camera.y = player.position.y - LCD_HEIGHT / 2.0;

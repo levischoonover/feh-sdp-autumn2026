@@ -78,6 +78,7 @@ class Level
         std::unordered_map<int, Collectible> collectible_tiles;
         int coin_tile_gid;
         Layer collectible_layer;
+        Layer collectible_layer_original;
         Coords player_spawn{};
         int tile_size; // in pixels
         void draw_tile(int gid, int x, int y, float opacity = 1.0, int tile_size2 = 0) const;
@@ -87,6 +88,7 @@ class Level
         int confetti_start;
         static constexpr int confetti_time = 16*64/5;
         Coords confetti_location;
+        void reset(Game& game);
     private:
         std::vector<Layer> layers;
         std::vector<Tileset> tilesets;
