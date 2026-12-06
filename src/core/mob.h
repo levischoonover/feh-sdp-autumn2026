@@ -1,7 +1,11 @@
 #ifndef MOB_H
 #define MOB_H
 
+#include <array>
+
+#include "tigr.h"
 #include "types.h"
+
 
 class Level;
 
