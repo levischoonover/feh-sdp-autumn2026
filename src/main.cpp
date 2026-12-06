@@ -1,6 +1,7 @@
 #include <FEHLCD.h>
 #include <FEHUtility.h>
 #include <FEHKeyboard.h>
+#include <FEHSound.h>
 
 #include <vector>
 
@@ -12,6 +13,7 @@
 
 static const char* g_argv0 = nullptr;
 
+FEHSound respawn("level/sounds/respawn.wav");
 
 
 
@@ -34,10 +36,6 @@ int main(int, char* argv[]) {
     double camera_error_acc = 0;
     Coords camera{player.position.x - (LCD_WIDTH - player.size.x) / 2, player.position.y - LCD_HEIGHT / 2.0};
 
-    
-
-
-
     g_argv0 = argv[0];
 
     Menu::MainMenu(game);
@@ -59,6 +57,8 @@ int main(int, char* argv[]) {
                 level.reset(game);
                 player = Player(level, game);
                 game.stats.deaths++;
+                respawn.setVolume(0.1);
+                respawn.play();
                 camera.y = player.position.y - LCD_HEIGHT / 2.0;
             }
             level.tick();
