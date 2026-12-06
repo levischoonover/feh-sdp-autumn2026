@@ -8,8 +8,6 @@
 #include "game.h"
 #include "level.h"
 
-static Game::Statistics* g_stats = nullptr;
-
 void load_fail2() {
     LCD.SetFontScale(0.5);
     LCD.WriteAt("Error loading level", 5, 5);
@@ -35,7 +33,6 @@ std::ofstream write_next_to_exe(const char* argv0, const std::filesystem::path& 
 Game::Game(char* argv0)
 {
     g_argv0 = argv0;
-    g_stats = &stats;
     // Load HUD image
     hud_tigr = tigrLoadImage("bin/assets/HUD/Base-01.png");
 
@@ -43,13 +40,12 @@ Game::Game(char* argv0)
     if (!in.is_open()) {
         load_fail2();
     }
-    in >> stats.coins >> stats.jumps >> stats.blocks_walked >> stats.deaths;
+    in >> stats.coins >> stats.jumps >> stats.blocks_walked >> stats.deaths >> stats.player_spawn_x >> stats.player_spawn_y;
     in.close(); // release the file before we ever write to it
 }
 
 Game::~Game()
 {
-    g_stats = nullptr;  // avoid a dangling pointer after Game is destroyed
 }
 
 void Game::save() {
@@ -59,7 +55,9 @@ void Game::save() {
     out << stats.coins << ' '
         << stats.jumps << ' '
         << stats.blocks_walked << ' '
-        << stats.deaths << '\n';
+        << stats.deaths << ' '
+        << stats.player_spawn_x << ' '
+        << stats.player_spawn_y << '\n';
 }
 
 

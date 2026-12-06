@@ -25,7 +25,7 @@ int main(int argc, char* argv[]) {
 
     Game game{argv[0]}; // Load game information from file
     Level level{game}; // Load level and tilesets
-    Player player{level};
+    Player player{level, game};
     constexpr double camera_acceleration = 0.005;
     constexpr double camera_threshold = 30;
     constexpr double camera_threshold_speedup = 0.1;
@@ -55,7 +55,7 @@ int main(int argc, char* argv[]) {
         while (elapsed >= ms_per_tick) {
             player.tick(level, game);
             if (player.respawn) {
-                player = Player(level);
+                player = Player(level, game);
                 game.stats.deaths++;
                 camera.y = player.position.y - LCD_HEIGHT / 2.0;
             }

@@ -10,7 +10,11 @@ constexpr double EPSILON = 0.000001;
 // TODO checkpoints
 
 // Constructor
-Player::Player(const Level& level) : position{level.player_spawn.x, level.player_spawn.y - size.y} // Starting position
+Player::Player(const Level& level, const Game& game)
+: position{
+    game.stats.player_spawn_x != 0 ? game.stats.player_spawn_x : level.player_spawn.x,
+    game.stats.player_spawn_y != 0 ? game.stats.player_spawn_y : level.player_spawn.y - size.y
+} // Starting position
 {
     for (size_t i = 0; i < num_animations; i++) {
         // Load PNG
@@ -38,6 +42,8 @@ Player::Player(const Level& level) : position{level.player_spawn.x, level.player
 
 void Player::tick(Level& level, Game& game)
 {
+
+    double starting_stats_x = position.x;
 
     if (dead) {
         animation_frame++;
@@ -85,18 +91,6 @@ void Player::tick(Level& level, Game& game)
         if (tt == Collision::Jump && static_cast<int>(coords.y) % level.tile_size >= level.tile_size - 1) this_tile_jump_pad = true;
         return tt;
     };
-
-    if (tile_at_coords({position.x + size.x / 2, position.y + size.x / 2}) == Collision::Checkpoint) {
-        if (!touching_checkpoint) {
-            // Save game
-            game.save();
-            level.confetti_start = TimeNowMSec();
-            level.confetti_location = {position.x + size.x / 2 - 64, position.y + size.y / 2 - 64};
-        }
-        touching_checkpoint = true;
-    } else {
-        touching_checkpoint = false;
-    }
 
     if (idx_at_coords(position) == -1) dead = true;
 
@@ -158,6 +152,7 @@ void Player::tick(Level& level, Game& game)
             }
             on_wall = false; 
         }
+        game.stats.jumps++;
     } else {
         // Gravity
         if (!(on_wall && on_ledge)) velocity.y += gravity * ((velocity.y < 0 && !post_jump_pad) ? (input_up ? gravity_mult_input_held : gravity_mult_input_released) : 1);
@@ -286,6 +281,20 @@ void Player::tick(Level& level, Game& game)
         level.collectible_layer.tiles[idx] = 0;
     }
 
+    if (tile_at_coords({position.x + size.x / 2, position.y + size.x / 2}) == Collision::Checkpoint) {
+        if (!touching_checkpoint) {
+            // Save game
+            game.stats.player_spawn_x = position.x;
+            game.stats.player_spawn_y = position.y;
+            game.save();
+            level.confetti_start = TimeNowMSec();
+            level.confetti_location = {position.x + size.x / 2 - 64, position.y + size.y / 2 - 64};
+        }
+        touching_checkpoint = true;
+    } else {
+        touching_checkpoint = false;
+    }
+
     // Determine which animation
     // This is here because draw should be read only
     AnimationStatus new_as;
@@ -303,6 +312,9 @@ void Player::tick(Level& level, Game& game)
     } else {
         animation_frame++;
     }
+
+    double x = starting_stats_x - position.x;
+    game.stats.blocks_walked += (x < 0 ? -x : x) / level.tile_size;
 }
 
 void Player::draw(const Coords& camera) const

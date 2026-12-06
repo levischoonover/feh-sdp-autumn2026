@@ -25,7 +25,7 @@ enum class AnimationStatus {
 class Player
 {
     public:
-        Player(const Level& level);
+        Player(const Level& level, const Game& game);
         void tick(Level& level, Game& game);
         void draw(const Coords& camera) const; // const: drawing does not modify member variables
         Coords position;
@@ -35,7 +35,7 @@ class Player
         Coords velocity{0, 0};
         int fall_hurt = 0;
         int dash_remaining = 0;
-        bool touching_checkpoint{};
+        bool touching_checkpoint = true;
         bool up_input_consumed{};
         bool up_input_buffered{};
         bool down_input_buffered{};
@@ -68,7 +68,7 @@ class Player
         static constexpr int dash_cooldown_ticks = 130;
         static constexpr double dash_vel = 1.6;
         static constexpr int dead_ticks = 300;
-        static constexpr double jump_pad_velocity = 3;
+        static constexpr double jump_pad_velocity = 2.7;
 
         AnimationStatus animation_status = AnimationStatus::Idle;
         int animation_frame = 0;
