@@ -394,9 +394,9 @@ void Menu::StatisticPage(const Game& game)
         DrawPageTitle("STATISTICS");
 
         WriteStatRow(0, "COINS", game.stats.coins, WHITE);
-        WriteStatRow(0, "DEATHS", game.stats.deaths, WHITE);
-        WriteStatRow(0, "BLOCKS WALKED", game.stats.blocks_walked, WHITE);
-        WriteStatRow(0, "DEATHS", game.stats.deaths, WHITE);
+        WriteStatRow(1, "DEATHS", game.stats.deaths, WHITE);
+        WriteStatRow(2, "BLOCKS WALKED", game.stats.blocks_walked, WHITE);
+        WriteStatRow(3, "DEATHS", game.stats.deaths, WHITE);
 
         WriteTextRow(CONTENT_ROWS - 1, STATISTIC_NOTE, GRAY);
         DrawButton(BACK_ONLY, false);                 // the bar that goes back
