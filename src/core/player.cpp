@@ -12,6 +12,7 @@ FEHSound coin("level/sounds/coin.wav");
 FEHSound dash("level/sounds/dash.wav");
 FEHSound bounce("level/sounds/bounce.wav");
 FEHSound checkpoint("level/sounds/checkpoint.wav");
+FEHSound drop("level/sounds/drop.wav");
 
 // Constructor
 Player::Player(const Level& level, const Game& game)
@@ -193,7 +194,12 @@ void Player::tick(Level& level, Game& game)
         )
     ) {
         position.y = static_cast<int>(position.y + size.y) / level.tile_size * level.tile_size - size.y + (real_last_tile_type == Collision::SlabBottom ? level.tile_size / 2 : 0);
-        if (velocity.y > fall_hurt_threshold) fall_hurt = fall_hurt_ticks;
+        if (velocity.y > fall_hurt_threshold)
+        {
+            fall_hurt = fall_hurt_ticks;
+            drop.setVolume(0.1);
+            drop.play();
+        }
         velocity.y = 0;
         on_ground = true;
         on_wall = false;
