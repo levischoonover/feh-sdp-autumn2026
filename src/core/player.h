@@ -240,7 +240,7 @@ class Player {
   static constexpr double ledge_jump_penalty = 0.75;
   static constexpr double fall_hurt_threshold = 3.0;
   static constexpr int fall_hurt_ticks = 100;
-  static constexpr int dash_ticks = 48;
+  static constexpr int dash_ticks = 24;
   static constexpr int dash_cooldown_ticks = 130;
   static constexpr double dash_vel = 1.6;
   static constexpr int dead_ticks = 300;
