@@ -61,9 +61,11 @@ void Player::tick(Level& level, Game& game)
 
     double starting_stats_x = position.x;
 
+    double slowdown = 1;
     if (dead) {
         animation_frame++;
         if (animation_frame >= dead_ticks) respawn = true;
+        slowdown = 0.1;
     }
 
     if (fall_hurt > 0) {
@@ -148,7 +150,7 @@ void Player::tick(Level& level, Game& game)
     if (input_down) on_wall = false;
     const double target_vel_x = (input_left ? -move_speed : 0) + (input_right ? move_speed : 0);
     const bool decelerating = target_vel_x < velocity.x ^ velocity.x < 0;
-    if (!on_wall) velocity.x += (target_vel_x - velocity.x) * move_acceleration * (on_ground ? 1 : acc_mult_in_air) * (decelerating ? acc_mult_decelerating : 1) * (post_wall_jump ? acc_mult_after_wall_jump : 1);
+    if (!on_wall) velocity.x += (target_vel_x - velocity.x) * move_acceleration * (on_ground ? 1 : acc_mult_in_air) * (decelerating ? acc_mult_decelerating : 1) * (post_wall_jump ? acc_mult_after_wall_jump : 1) * slowdown;
     if (
         input_up
         && (on_ground || (double_jump && !up_input_buffered) || (on_wall && !up_input_buffered))
@@ -174,7 +176,7 @@ void Player::tick(Level& level, Game& game)
         jump.play();
     } else {
         // Gravity
-        if (!(on_wall && on_ledge)) velocity.y += gravity * ((velocity.y < 0 && !post_jump_pad) ? (input_up ? gravity_mult_input_held : gravity_mult_input_released) : 1);
+        if (!(on_wall && on_ledge)) velocity.y += gravity * ((velocity.y < 0 && !post_jump_pad) ? (input_up ? gravity_mult_input_held : gravity_mult_input_released) : 1) * slowdown;
         // Air resistance
         velocity.y += velocity.y * velocity.y * (on_wall ? wall_air_resistance : air_resistance) * (velocity.y > 0 ? -1 : 1);
         if (velocity.y >= 0) {
@@ -188,7 +190,7 @@ void Player::tick(Level& level, Game& game)
     // Move in Y direction and check for collisions
     on_ground = false;
     real_last_tile_type = Collision::None;
-    position.y += velocity.y;
+    position.y += velocity.y * slowdown;
     this_tile_kills_you = false;
     const double x1 = position.x + EPSILON;
     const double x2 = position.x + size.x - EPSILON;
@@ -236,7 +238,7 @@ void Player::tick(Level& level, Game& game)
         // Move in X direction and check for collisions
         real_last_tile_type = Collision::None;
         this_tile_kills_you = false;
-        position.x += velocity.x;
+        position.x += velocity.x * slowdown;
         const double x1b = position.x + EPSILON;
         const double x2b = position.x + size.x - EPSILON;
         const double y1b = position.y + EPSILON;
@@ -336,7 +338,8 @@ void Player::tick(Level& level, Game& game)
 
         // Rectangle collision formula
         if (
-            mob.position.x < position.x + size.x
+            !dead
+            && mob.position.x < position.x + size.x
             && mob.position.x + mob.size.x > position.x
             && mob.position.y < position.y + size.y
             && mob.position.y + mob.size.y > position.y
