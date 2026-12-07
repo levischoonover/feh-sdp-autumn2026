@@ -604,13 +604,14 @@ bool Menu::PauseMenu(const Game& game, const char* title) {
   while (true) {
     bool playing = false;
 
-    const int choice = RunPage(PAUSE_MENU_BOXES, PAUSE_MENU_BOX_COUNT, [&title] {
-      DrawPageFrame();
-      DrawPageTitle(title);
-      for (int i = 0; i < PAUSE_MENU_BOX_COUNT; ++i) {
-        DrawButton(PAUSE_MENU_BOXES[i], false);
-      }
-    });
+    const int choice =
+        RunPage(PAUSE_MENU_BOXES, PAUSE_MENU_BOX_COUNT, [&title] {
+          DrawPageFrame();
+          DrawPageTitle(title);
+          for (int i = 0; i < PAUSE_MENU_BOX_COUNT; ++i) {
+            DrawButton(PAUSE_MENU_BOXES[i], false);
+          }
+        });
 
     switch (choice) {
       case 0:
