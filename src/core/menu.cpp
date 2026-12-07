@@ -1,9 +1,25 @@
+// menu.cpp -- implementation of the Menu namespace: the main menu, the
+// pause menu, and the pages reachable from them (statistics,
+// instructions, credits, reset, quit). Every page is drawn through the
+// FEH simulator LCD API and driven by touchscreen taps.
+//
+// Outside sources referenced by this file:
+//   - FEH simulator libraries (lib/simulator_libraries, a git submodule
+//     of code.osu.edu/fehelectronics/proteus_software): FEHLCD.h
+//     provides the LCD drawing and touch API and the color constants;
+//     FEHUtility.h provides Sleep().
+//   - C++ standard library: <cstdlib> for std::exit, <cstring> for
+//     strlen and strncpy, <filesystem> for locating and deleting the
+//     save files, <system_error> for std::error_code.
+//
+// Author: Ryan Lin.
+
 #include "menu.h"
 
 #include <FEHLCD.h>
 #include <FEHUtility.h>
 
-#include <cstdlib>  // std::exit, size_t
+#include <cstdlib>  // std::exit
 #include <cstring>
 #include <filesystem>    // save files next to the executable
 #include <system_error>  // std::error_code
@@ -11,17 +27,35 @@
 #include "game.h"
 
 namespace {
+// X coordinate where the numeric column of a statistics row is drawn.
+//
+// Author: Ryan Lin.
 static const int STAT_VALUE_X = 220;
-const int CONTENT_ROWS = 9;  // rows that fit between title and bar
 
+// Number of text rows that fit on a page between the title and the
+// bottom button bar.
+//
+// Author: Ryan Lin.
+const int CONTENT_ROWS = 9;
+
+// One page of manual text: a fixed array of screen rows.
+//
+// Members:
+//   lines: CONTENT_ROWS strings, one per screen row; an empty string
+//          leaves that row blank.
+//
+// Author: Ryan Lin.
 struct ManualPageText {
-  const char* lines[CONTENT_ROWS];  // one screen row per entry
+  const char* lines[CONTENT_ROWS];
 };
 
-// contents of manul page, later expand and make more accurate
+// The two pages of the how-to-play manual shown by ManualPage():
+// page 1 lists the controls and the checkpoint saving behavior, page 2
+// lists the gameplay goals.
+//
+// Author: Ryan Lin.
 const ManualPageText MANUAL_PAGES[] = {
     {
-        // page 1 -- shown first, 8 lines of content
         "CONTROLS",
         "LEFT/RIGHT ARROWS = MOVE",
         "UP ARROW JUMPS",
@@ -33,7 +67,6 @@ const ManualPageText MANUAL_PAGES[] = {
         "PAGE 1 OF 2",
     },
     {
-        // page 2 -- 6 lines of content
         "COLLECT COINS",
         "COLLECT COLLECTIBLES",
         "SPIKES KILL YOU",
@@ -46,17 +79,30 @@ const ManualPageText MANUAL_PAGES[] = {
     },
 };
 
+// Number of entries in MANUAL_PAGES, computed from the array size.
+//
+// Author: Ryan Lin.
 const int MANUAL_PAGE_COUNT =
     (int)(sizeof(MANUAL_PAGES) / sizeof(MANUAL_PAGES[0]));
 
+// One page of credits text: a fixed array of screen rows.
+//
+// Members:
+//   lines: CONTENT_ROWS strings, one per screen row; an empty string
+//          leaves that row blank.
+//
+// Author: Ryan Lin.
 struct CreditsPageText {
-  const char* lines[CONTENT_ROWS];  // one screen row per entry
+  const char* lines[CONTENT_ROWS];
 };
 
-// contents of the credits pages, split so each page fits on screen
+// The two pages of credits shown by CreditsPage(): page 1 lists the
+// developers and the first references, page 2 lists the remaining
+// references.
+//
+// Author: Ryan Lin.
 const CreditsPageText CREDITS_PAGES[] = {
     {
-        // page 1 -- developers and the first references
         "DEVELOPERS",
         "Ryan Lin, Levi Schoonover",
         "REFERENCES",
@@ -68,7 +114,6 @@ const CreditsPageText CREDITS_PAGES[] = {
         "PAGE 1 OF 2",
     },
     {
-        // page 2 -- the rest of the references
         "OpenGameArt",
         "Platformer Pixel Art",
         "Pixabay",
@@ -81,53 +126,193 @@ const CreditsPageText CREDITS_PAGES[] = {
     },
 };
 
-// PRECOMPUTED for coherent design
-const int CHAR_PX = 12;         // horizontal advance of one character
-const int ROW_PX = 17;          // vertical advance of one text row
-const int TEXT_LEFT_X = 20;     // left margin for page text
-const int MAX_LINE_CHARS = 24;  // 20 + 24*12 = 308, inside the frame
+// Horizontal advance of one character at font scale 1.0, used to size
+// and center labels.
+//
+// Author: Ryan Lin.
+const int CHAR_PX = 12;
 
+// Vertical advance of one text row, in pixels.
+//
+// Author: Ryan Lin.
+const int ROW_PX = 17;
+
+// Left margin for page text.
+//
+// Author: Ryan Lin.
+const int TEXT_LEFT_X = 20;
+
+// Widest text row in characters; 20 + 24*12 = 308 px, inside the frame.
+//
+// Author: Ryan Lin.
+const int MAX_LINE_CHARS = 24;
+
+// Left edge of the page frame.
+//
+// Author: Ryan Lin.
 const int FRAME_X = 4;
+
+// Top edge of the page frame.
+//
+// Author: Ryan Lin.
 const int FRAME_Y = 4;
-const int FRAME_W = LCD_WIDTH - 2 * FRAME_X;   // 312
-const int FRAME_H = LCD_HEIGHT - 2 * FRAME_Y;  // 232
+
+// Width of the page frame: LCD_WIDTH minus both FRAME_X margins
+// (312 px).
+//
+// Author: Ryan Lin.
+const int FRAME_W = LCD_WIDTH - 2 * FRAME_X;
+
+// Height of the page frame: LCD_HEIGHT minus both FRAME_Y margins
+// (232 px).
+//
+// Author: Ryan Lin.
+const int FRAME_H = LCD_HEIGHT - 2 * FRAME_Y;
+
+// Y coordinate of the centered page title.
+//
+// Author: Ryan Lin.
 const int TITLE_Y = 10;
+
+// Y coordinate defined for a horizontal rule beneath the page title;
+// currently unused by any drawing code.
+//
+// Author: Ryan Lin.
 const int RULE_Y = 30;
 
-const int BOX_X = 11;                     // left edge of every page box
-const int BOX_W = LCD_WIDTH - 2 * BOX_X;  // 298
-const int BOX_H = 30;                     // main-menu option box height
-const int MENU_ROW_0 = 38;                // y of the first option row
-const int MENU_ROW_STEP = 36;             // 30 px box + 6 px gap
-const int MENU_ROW_1 = MENU_ROW_0 + MENU_ROW_STEP;  // 74
-const int MENU_ROW_2 = MENU_ROW_1 + MENU_ROW_STEP;  // 110
-const int MENU_ROW_3 = MENU_ROW_2 + MENU_ROW_STEP;  // 146
-const int RESET_BOX_Y = MENU_ROW_3 + BOX_H + 3;     // 179: 3 px below CREDITS
-const int RESET_BOX_H = 24;  // ends 3 px above the QUIT bar
+// Left edge shared by every menu box.
+//
+// Author: Ryan Lin.
+const int BOX_X = 11;
 
-const int BAR_Y = 206;  // BACK / QUIT button bar
+// Width shared by every full-width menu box (298 px).
+//
+// Author: Ryan Lin.
+const int BOX_W = LCD_WIDTH - 2 * BOX_X;
+
+// Height of a main-menu or pause-menu option box.
+//
+// Author: Ryan Lin.
+const int BOX_H = 30;
+
+// Y coordinate of the first main-menu option row.
+//
+// Author: Ryan Lin.
+const int MENU_ROW_0 = 38;
+
+// Vertical distance between consecutive menu option rows: the 30 px box
+// plus a 6 px gap.
+//
+// Author: Ryan Lin.
+const int MENU_ROW_STEP = 36;
+
+// Y coordinate of the second main-menu option row (74).
+//
+// Author: Ryan Lin.
+const int MENU_ROW_1 = MENU_ROW_0 + MENU_ROW_STEP;
+
+// Y coordinate of the third main-menu option row (110).
+//
+// Author: Ryan Lin.
+const int MENU_ROW_2 = MENU_ROW_1 + MENU_ROW_STEP;
+
+// Y coordinate of the fourth main-menu option row (146).
+//
+// Author: Ryan Lin.
+const int MENU_ROW_3 = MENU_ROW_2 + MENU_ROW_STEP;
+
+// Y coordinate of the RESET box, 3 px below the CREDITS box (179).
+//
+// Author: Ryan Lin.
+const int RESET_BOX_Y = MENU_ROW_3 + BOX_H + 3;
+
+// Height of the RESET box; it ends 3 px above the QUIT bar.
+//
+// Author: Ryan Lin.
+const int RESET_BOX_H = 24;
+
+// Y coordinate of the bottom button bar (BACK / QUIT).
+//
+// Author: Ryan Lin.
+const int BAR_Y = 206;
+
+// Height of the bottom button bar.
+//
+// Author: Ryan Lin.
 const int BAR_H = 26;
-const int HALF_BAR_W = 145;                      // (298 - 8 px gap) / 2
-const int BAR_X_RIGHT = BOX_X + HALF_BAR_W + 8;  // 164
 
-const int CONTENT_Y = 40;            // y of the first page text row
-const int MAIN_MENU_BOX_COUNT = 6;   // how many boxes on main menu
-const int PAUSE_MENU_BOX_COUNT = 2;  // how many boxes on the pause menu
+// Width of each half of a two-button bar: (298 - 8 px gap) / 2.
+//
+// Author: Ryan Lin.
+const int HALF_BAR_W = 145;
 
+// X coordinate of the right half of a two-button bar (164).
+//
+// Author: Ryan Lin.
+const int BAR_X_RIGHT = BOX_X + HALF_BAR_W + 8;
+
+// Y coordinate of the first page text row.
+//
+// Author: Ryan Lin.
+const int CONTENT_Y = 40;
+
+// Number of option boxes drawn on the main menu.
+//
+// Author: Ryan Lin.
+const int MAIN_MENU_BOX_COUNT = 6;
+
+// Number of option boxes drawn on the pause menu.
+//
+// Author: Ryan Lin.
+const int PAUSE_MENU_BOX_COUNT = 2;
+
+// A rectangular on-screen button: position, size, and label.
+//
+// Members:
+//   x, y:   top-left corner of the button, in pixels.
+//   width:  button width, in pixels.
+//   height: button height, in pixels.
+//   label:  text drawn centered inside the button.
+//
+// Author: Ryan Lin.
 struct Button {
   int x, y, width, height;
   const char* label;
 };
 
+// Placeholder button for the game page; PlayOption() is currently a
+// stub, so nothing draws this box yet.
+//
+// Author: Ryan Lin.
 const Button PLAY_PLACEHOLDER = {40, 80, 240, 60, "Play game here"};
 
-// pass a box and coords
+// Tests whether a touch point falls inside a button.
+//
+// Args:
+//   box:     the button rectangle to test against.
+//   touch_x: horizontal touch coordinate, in pixels.
+//   touch_y: vertical touch coordinate, in pixels.
+//
+// Returns: true when the point lies inside the button, false otherwise.
+//
+// Author: Ryan Lin.
 bool BoxContains(const Button& box, int touch_x, int touch_y) {
   return touch_x >= box.x && touch_x < box.x + box.width && touch_y >= box.y &&
          touch_y < box.y + box.height;
 }
 
-// returns index of button pressed
+// Finds which button, if any, a touch point landed on.
+//
+// Args:
+//   boxes:     array of buttons to test.
+//   box_count: number of entries in boxes.
+//   touch_x:   horizontal touch coordinate, in pixels.
+//   touch_y:   vertical touch coordinate, in pixels.
+//
+// Returns: index of the first button containing the point, or -1 when
+//          the point hits nothing.
+//
+// Author: Ryan Lin.
 int PressedBoxIndex(const Button boxes[], int box_count, int touch_x,
                     int touch_y) {
   for (int i = 0; i < box_count; ++i) {
@@ -138,8 +323,18 @@ int PressedBoxIndex(const Button boxes[], int box_count, int touch_x,
   return -1;
 }
 
-// x coordinate that centres a label of strlen(label) characters within a box
-// (button)
+// Computes the X coordinate that centers a label inside a box.
+//
+// Args:
+//   label: text to be drawn.
+//   box_x: left edge of the containing box.
+//   box_w: width of the containing box.
+//
+// Returns: the X coordinate for the label; when the label is at least
+//          as wide as the box, box_x is returned so the text starts at
+//          the left edge instead.
+//
+// Author: Ryan Lin.
 int CenteredLabelX(const char* label, int box_x, int box_w) {
   const int label_w = (int)strlen(label) * CHAR_PX;
   if (label_w >= box_w) {
@@ -148,7 +343,17 @@ int CenteredLabelX(const char* label, int box_x, int box_w) {
   return box_x + (box_w - label_w) / 2;
 }
 
-// reusbale function to draw button
+// Draws a button and its centered label.
+//
+// Args:
+//   button:  the button geometry and label to draw.
+//   pressed: true draws the selected look (white fill, black text);
+//            false draws the resting look (black fill, white outline
+//            and white text).
+//
+// Returns: nothing.
+//
+// Author: Ryan Lin.
 void DrawButton(const Button& button, bool pressed) {
   if (pressed) {
     LCD.SetFontColor(WHITE);
@@ -165,16 +370,39 @@ void DrawButton(const Button& button, bool pressed) {
               CenteredLabelX(button.label, button.x, button.width), label_y);
 }
 
-// confirms a selection visually before the page changes
+// Draws a button in its pressed state and holds it on screen briefly, so
+// the player sees the selection before the page changes.
+//
+// Args:
+//   button: the button to flash.
+//
+// Returns: nothing.
+//
+// Author: Ryan Lin.
 void FlashButton(const Button& button) {
   DrawButton(button, true);
   LCD.Update();
   Sleep(200);
 }
 
-bool mouse_down = false;  // edge detection
+// Set while the screen is touched, so WaitForPress() can detect the
+// start of a new press (edge detection) instead of a held touch.
+//
+// Author: Ryan Lin.
+bool mouse_down = false;
 
-// waits for press at ANY location on the screen
+// Waits for the next touch anywhere on the screen.
+//
+// Args:
+//   press_x: out parameter receiving the horizontal coordinate of the
+//            press.
+//   press_y: out parameter receiving the vertical coordinate of the
+//            press.
+//
+// Returns: true once a new press has been detected and its coordinates
+//          stored; the call blocks until then.
+//
+// Author: Ryan Lin.
 bool WaitForPress(int* press_x, int* press_y) {
   int x = 0;
   int y = 0;
@@ -192,7 +420,12 @@ bool WaitForPress(int* press_x, int* press_y) {
   }
 }
 
-// draw black background with (border removed)
+// Resets the LCD to a plain black page with white text: font scale 1.0,
+// black background, white font color, screen cleared.
+//
+// Returns: nothing.
+//
+// Author: Ryan Lin.
 void DrawPageFrame() {
   LCD.SetFontScale(1.0f);
   LCD.SetBackgroundColor(BLACK);
@@ -200,14 +433,33 @@ void DrawPageFrame() {
   LCD.Clear();
 }
 
-// draw title of page
+// Draws a page title centered at the top of the page, then leaves the
+// font color set to GRAY for the body text.
+//
+// Args:
+//   title: text to draw as the page title.
+//
+// Returns: nothing.
+//
+// Author: Ryan Lin.
 void DrawPageTitle(const char* title) {
   LCD.SetFontColor(WHITE);
   LCD.WriteAt(title, CenteredLabelX(title, FRAME_X + 1, FRAME_W - 2), TITLE_Y);
   LCD.SetFontColor(GRAY);
 }
 
-// writes left-aligned page text at text row
+// Writes one left-aligned row of page text at row * ROW_PX below
+// CONTENT_Y. Rows outside 0..CONTENT_ROWS-1, a null pointer, and empty
+// text are ignored; text longer than MAX_LINE_CHARS is truncated.
+//
+// Args:
+//   row:   text row index.
+//   text:  NUL-terminated string to draw.
+//   color: font color for the row (default WHITE).
+//
+// Returns: nothing.
+//
+// Author: Ryan Lin.
 void WriteTextRow(int row, const char* text, unsigned int color = WHITE) {
   if (text == NULL || text[0] == '\0' || row < 0 || row >= CONTENT_ROWS) {
     return;
@@ -224,6 +476,19 @@ void WriteTextRow(int row, const char* text, unsigned int color = WHITE) {
   LCD.WriteAt(line, TEXT_LEFT_X, CONTENT_Y + row * ROW_PX);
 }
 
+// Writes one statistics row: a left-aligned label followed by its
+// numeric value in the right-hand column. Rows outside 0..CONTENT_ROWS-1
+// are ignored.
+//
+// Args:
+//   row:   text row index.
+//   str:   label for the row.
+//   val:   numeric value drawn at STAT_VALUE_X.
+//   color: font color for the label (default WHITE).
+//
+// Returns: nothing.
+//
+// Author: Ryan Lin.
 inline void WriteStatRow(int row, const char* str, const int val,
                          unsigned int color = WHITE) {
   if (row < 0 || row >= CONTENT_ROWS) {
@@ -233,13 +498,37 @@ inline void WriteStatRow(int row, const char* str, const int val,
   LCD.WriteAt(val, STAT_VALUE_X, CONTENT_Y + row * ROW_PX);
 }
 
-// writes a centred line of text at the given y
+// Writes a single line of text centered horizontally at the given Y.
+//
+// Args:
+//   text:  NUL-terminated string to draw.
+//   y:     vertical position of the text, in pixels.
+//   color: font color for the text (default WHITE).
+//
+// Returns: nothing.
+//
+// Author: Ryan Lin.
 void WriteCenteredLine(const char* text, int y, unsigned int color = WHITE) {
   LCD.SetFontColor(color);
   LCD.WriteAt(text, CenteredLabelX(text, 0, LCD_WIDTH), y);
 }
 
-// render page draws a whole page, RunPage() then waits for a click
+// Runs an interactive page until one of its boxes is pressed: draws the
+// page, waits for a touch anywhere on the screen, and checks it against
+// the boxes.
+//
+// Template parameters:
+//   PageRenderer: the page drawing callable.
+//
+// Args:
+//   boxes:       array of clickable buttons for the page.
+//   box_count:   number of entries in boxes.
+//   render_page: callable that draws the page.
+//
+// Returns: index of the pressed box. Taps that hit no box are ignored
+//          and the page is drawn again.
+//
+// Author: Ryan Lin.
 template <class PageRenderer>
 int RunPage(const Button boxes[], int box_count, PageRenderer render_page) {
   while (true) {
@@ -256,6 +545,10 @@ int RunPage(const Button boxes[], int box_count, PageRenderer render_page) {
   }
 }
 
+// The six buttons of the main menu, in top-to-bottom order: PLAY GAME,
+// STATISTICS, INSTRUCTIONS, CREDITS, RESET, and QUIT.
+//
+// Author: Ryan Lin.
 const Button MAIN_MENU_BOXES[] = {
     {BOX_X, MENU_ROW_0, BOX_W, BOX_H, "PLAY GAME"},
     {BOX_X, MENU_ROW_1, BOX_W, BOX_H, "STATISTICS"},
@@ -265,15 +558,27 @@ const Button MAIN_MENU_BOXES[] = {
     {BOX_X, BAR_Y, BOX_W, BAR_H, "QUIT"},
 };
 
+// The two buttons of the pause menu: RESUME and BACK.
+//
+// Author: Ryan Lin.
 const Button PAUSE_MENU_BOXES[] = {
     {BOX_X, MENU_ROW_0, BOX_W, BOX_H, "RESUME"},
     {BOX_X, MENU_ROW_1, BOX_W, BOX_H, "BACK"},
 };
 
-// a content page with a single full-width BACK bar mainly for mock up
+// A single full-width BACK bar for content pages that have no other
+// controls; used by StatisticPage().
+//
+// Author: Ryan Lin.
 const Button BACK_ONLY = {BOX_X, BAR_Y, BOX_W, BAR_H, "BACK"};
 
-// deletes the save files game.cpp creates next to the executable
+// Deletes the save files that game.cpp creates next to the executable:
+// bin/stats.txt and bin/collectibles.txt. Missing files and other
+// filesystem errors are ignored.
+//
+// Returns: nothing.
+//
+// Author: Ryan Lin.
 void EraseSaveFiles() {
   const std::filesystem::path save_dir =
       std::filesystem::current_path() / "bin";
@@ -283,6 +588,18 @@ void EraseSaveFiles() {
 }
 }  // namespace
 
+// Draws the pause menu overlay and handles its choices. RESUME closes
+// the overlay and returns to the game; BACK opens the main menu, and if
+// RESET is chosen there the pause session ends with a reset.
+//
+// Args:
+//   game: the game state shown by the main menu and cleared by RESET.
+//
+// Returns: true when the session ended by choosing RESET (reached
+//          through the main menu opened by BACK); false when the player
+//          resumes playing.
+//
+// Author: Ryan Lin.
 bool Menu::PauseMenu(const Game& game) {
   while (true) {
     bool playing = false;
@@ -318,8 +635,20 @@ bool Menu::PauseMenu(const Game& game) {
   return false;
 }
 
-// Draws the main menu and keeps offering it until the user chooses QUIT.
-// Returns true when RESET was chosen so the caller can rebuild the game
+// Draws the main menu and keeps offering it until the player leaves:
+// PLAY GAME starts the game, STATISTICS / INSTRUCTIONS / CREDITS open
+// their pages and return here, RESET wipes the save and starts a new
+// game, and QUIT closes the program.
+//
+// Args:
+//   game: the game state shown on the statistics page and wiped by
+//         RESET.
+//
+// Returns: true when RESET was chosen, so the caller can rebuild the
+//          game state from the wiped save; false when PLAY GAME was
+//          chosen.
+//
+// Author: Ryan Lin.
 bool Menu::MainMenu(const Game& game) {
   bool reset = false;
   while (true) {
@@ -374,14 +703,38 @@ bool Menu::MainMenu(const Game& game) {
   return reset;
 }
 
-// placeholder page for the game itself, wire the engine in later,
-// replace the box drawn here with the game's own drawing and input code
+// Handler for the PLAY GAME box. Currently a stub: the actual gameplay
+// is driven by the game loop in main.cpp, so this function does nothing
+// yet.
+//
+// Args: none.
+//
+// Returns: nothing.
+//
+// Author: Ryan Lin.
 void Menu::PlayOption() {}
 
-// stub
+// Handler for the RESUME box of the pause menu. Currently a stub:
+// resuming simply returns control to the game loop, so this function
+// does nothing yet.
+//
+// Args: none.
+//
+// Returns: nothing.
+//
+// Author: Ryan Lin.
 void Menu::ResumeOption() {}
 
-// the statistics table
+// Draws the STATISTICS page: one row per tracked value from the game
+// (coins, jumps, deaths, blocks walked) plus a full-width BACK bar.
+// Waits until BACK is pressed, then returns to the caller.
+//
+// Args:
+//   game: the game whose statistics are listed.
+//
+// Returns: nothing.
+//
+// Author: Ryan Lin.
 void Menu::StatisticPage(const Game& game) {
   RunPage(&BACK_ONLY, 1, [&] {
     DrawPageFrame();
@@ -396,8 +749,15 @@ void Menu::StatisticPage(const Game& game) {
   });
 }
 
-// the how-to-play manual, split over two pages, can always add more will likely
-// need to
+// Draws the INSTRUCTIONS manual: two pages of gameplay text navigated
+// with a BACK bar and a NEXT / PREV bar that flips between the pages.
+// BACK returns to the main menu.
+//
+// Args: none.
+//
+// Returns: nothing.
+//
+// Author: Ryan Lin.
 void Menu::ManualPage() {
   Button boxes[2] = {
       {BOX_X, BAR_Y, HALF_BAR_W, BAR_H, "BACK"},
@@ -424,8 +784,15 @@ void Menu::ManualPage() {
   }
 }
 
-// the credits, split over two pages, navigated with BACK / NEXT / PREV like the
-// manual
+// Draws the CREDITS page: two pages of credit text navigated with the
+// same BACK / NEXT / PREV bars as the manual. BACK returns to the main
+// menu.
+//
+// Args: none.
+//
+// Returns: nothing.
+//
+// Author: Ryan Lin.
 void Menu::CreditsPage() {
   Button boxes[2] = {
       {BOX_X, BAR_Y, HALF_BAR_W, BAR_H, "BACK"},
@@ -452,7 +819,17 @@ void Menu::CreditsPage() {
   }
 }
 
-// wipes the save files and the values loaded from them, then confirms on
+// Wipes the save data: deletes the save files on disk, clears the
+// statistics and collectibles loaded from them, and shows a short
+// confirmation before the new game starts.
+//
+// Args:
+//   game: the game whose in-memory state is cleared; its constness is
+//         cast away to reset the values loaded from the save files.
+//
+// Returns: nothing.
+//
+// Author: Ryan Lin.
 void Menu::ResetOption(const Game& game) {
   EraseSaveFiles();
 
@@ -469,7 +846,13 @@ void Menu::ResetOption(const Game& game) {
   Sleep(1200);
 }
 
-// shows the goodbye page, then closes the program.
+// Draws the goodbye screen, then closes the program with exit code 0.
+//
+// Args: none.
+//
+// Returns: nothing; the program exits, so this function never returns.
+//
+// Author: Ryan Lin.
 void Menu::QuitOption() {
   DrawPageFrame();
   DrawPageTitle("QUIT");
