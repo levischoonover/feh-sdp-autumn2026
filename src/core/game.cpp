@@ -1,3 +1,18 @@
+// game.cpp -- implementation of the Game class: loads and saves the
+// persistent save files (stats.txt and collectibles.txt) that live next
+// to the executable, and draws the heads-up display.
+//
+// Outside sources referenced by this file:
+//   - FEH simulator libraries (lib/simulator_libraries, a git submodule
+//     of code.osu.edu/fehelectronics/proteus_software): FEHLCD.h
+//     provides the LCD drawing API and screen access; FEHUtility.h
+//     provides Sleep(); tigr.h provides tigrLoadImage and tigrBlitAlpha
+//     for loading and blitting the HUD image.
+//   - C++ standard library: <filesystem> for locating the files next to
+//     the executable, <fstream> for std::ifstream and std::ofstream.
+//
+// Author: Levi Schoonover.
+
 #include "game.h"
 
 #include <FEHLCD.h>
@@ -10,6 +25,14 @@
 
 #include "level.h"
 
+// Displays a fatal error on the LCD when a save file cannot be opened
+// and halts the program by sleeping far longer than the program runs.
+//
+// Args: none.
+//
+// Returns: nothing; the call never returns in practice.
+//
+// Author: Levi Schoonover.
 void load_fail2() {
   LCD.SetFontScale(0.5);
   LCD.WriteAt("Error loading level", 5, 5);
@@ -18,6 +41,19 @@ void load_fail2() {
   Sleep(999999999);
 }
 
+// Opens a save file for reading next to the executable. The file is
+// created first if it does not exist yet, so the first run starts with
+// empty (default) values instead of failing.
+//
+// Args:
+//   argv0:    the executable path passed to main, used to locate the
+//             directory the executable was started from.
+//   filename: name of the save file, relative to that directory.
+//
+// Returns: an std::ifstream for the file; the stream is not open when
+//          the file could not be created or opened.
+//
+// Author: Levi Schoonover.
 std::ifstream read_next_to_exe(const char* argv0,
                                const std::filesystem::path& filename) {
   std::filesystem::path exe_dir =
@@ -29,6 +65,18 @@ std::ifstream read_next_to_exe(const char* argv0,
   return std::ifstream(full_path);
 }
 
+// Opens a save file for writing next to the executable, replacing any
+// existing contents.
+//
+// Args:
+//   argv0:    the executable path passed to main, used to locate the
+//             directory the executable was started from.
+//   filename: name of the save file, relative to that directory.
+//
+// Returns: an std::ofstream for the file; the stream is not open when
+//          the file could not be opened.
+//
+// Author: Levi Schoonover.
 std::ofstream write_next_to_exe(const char* argv0,
                                 const std::filesystem::path& filename) {
   std::filesystem::path exe_dir =
@@ -36,9 +84,21 @@ std::ofstream write_next_to_exe(const char* argv0,
   return std::ofstream(exe_dir / filename);
 }
 
+// Constructs the game state: stores the executable path, loads the HUD
+// image, reads the statistics from stats.txt, and reads the saved
+// collectibles layer from collectibles.txt. Both save files live next
+// to the executable; if either cannot be opened, a fatal error is shown
+// and the program halts.
+//
+// Args:
+//   argv0: the executable path passed to main, used to locate the save
+//          files.
+//
+// Returns: nothing; the object is constructed.
+//
+// Author: Levi Schoonover.
 Game::Game(char* argv0) {
   g_argv0 = argv0;
-  // Load HUD image
   hud_tigr = tigrLoadImage("bin/assets/HUD/Base-01.png");
 
   std::ifstream in = read_next_to_exe(g_argv0, "stats.txt");
@@ -57,8 +117,28 @@ Game::Game(char* argv0) {
   while (in_collectibles >> v) collecibles_layer.push_back(v);
 }
 
+// Destroys the game state. The body is empty: the save files are
+// written explicitly by save(), not by the destructor.
+//
+// Args: none.
+//
+// Returns: nothing.
+//
+// Author: Levi Schoonover.
 Game::~Game() {}
 
+// Saves the game: asks the level to put its pending tile replacements
+// back, writes the statistics to stats.txt, and writes the collectibles
+// layer to collectibles.txt, both next to the executable. A file that
+// cannot be opened is skipped, leaving it unchanged.
+//
+// Args:
+//   level: the level whose pending tile replacements are restored first
+//          and whose collectible_layer tiles are written out.
+//
+// Returns: nothing.
+//
+// Author: Levi Schoonover.
 void Game::save(Level& level) {
   level.save();
 
@@ -78,18 +158,22 @@ void Game::save(Level& level) {
   }
 }
 
+// Draws the heads-up display on top of the level: blits the coin panel
+// from the HUD image at 70% opacity (sized from the level's tile size),
+// draws the coin icon tile at the top-left corner of the screen, and
+// writes the coin count next to it.
+//
+// Args:
+//   level: the level providing the tile size used to scale the HUD
+//          panel and the coin icon tile id.
+//
+// Returns: nothing.
+//
+// Author: Levi Schoonover.
 void Game::draw(const Level& level) const {
-  // Draw HUD on screen
-  tigrBlitAlpha(LCD.getScreen(),        // Destination
-                hud_tigr,               // Source
-                0,                      // Destination X
-                0,                      // Destination Y
-                level.tile_size * 1.5,  // Source X
-                level.tile_size * 3,    // Source Y
-                level.tile_size * 2.5,  // Width
-                level.tile_size * 1,    // Height
-                0.7                     // Alpha
-  );
+  tigrBlitAlpha(LCD.getScreen(), hud_tigr, 0, 0, level.tile_size * 1.5,
+                level.tile_size * 3, level.tile_size * 2.5, level.tile_size * 1,
+                0.7);
   level.draw_tile(level.coin_tile_gid, 0, 0);
   LCD.SetFontScale(0.5);
   LCD.SetFontColor(0x000000);

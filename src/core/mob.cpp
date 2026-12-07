@@ -1,21 +1,62 @@
+// mob.cpp -- implementation of the Mob class: the bee, boar, and snail
+// enemies. Each mob loads its sprite sheets, runs the simple
+// type-specific AI, collides with the terrain, and plays its
+// animations.
+//
+// Outside sources referenced by this file:
+//   - FEH simulator libraries (lib/simulator_libraries, a git submodule
+//     of code.osu.edu/fehelectronics/proteus_software): FEHLCD.h
+//     provides the LCD drawing API and screen access; FEHSound.h
+//     provides FEHSound for the bounce effect; FEHUtility.h provides
+//     Sleep(); tigr.h provides image loading, bitmap creation, and
+//     blitting.
+//
+// Author: Levi Schoonover.
+
 #include <FEHLCD.h>
 #include <FEHSound.h>
 #include <FEHUtility.h>
 
+// Bounce sound effect played when a mob is launched by a jump pad.
+//
+// Author: Levi Schoonover.
 FEHSound bounce2("level/sounds/bounce.wav");
 
 #include "level.h"
 #include "mob.h"
 #include "player.h"
 
+// Small tolerance subtracted from the edges of a collision box so a box
+// resting exactly on a tile boundary does not count as touching it.
+//
+// Author: Levi Schoonover.
 constexpr double EPSILON = 0.000001;
 
+// Computes the squared distance between two points, avoiding the square
+// root when only relative distances are compared.
+//
+// Args:
+//   a: first point.
+//   b: second point.
+//
+// Returns: the squared Euclidean distance between a and b.
+//
+// Author: Levi Schoonover.
 double dist_squared(Coords a, Coords b) {
   double xdist = (a.x - b.x) > 0 ? (a.x - b.x) : -(a.x - b.x);
   double ydist = (a.y - b.y) > 0 ? (a.y - b.y) : -(a.y - b.y);
   return xdist * xdist + ydist * ydist;
 }
 
+// Displays a fatal error on the LCD when a mob sprite file cannot be
+// loaded and halts the program by sleeping far longer than the program
+// runs.
+//
+// Args: none.
+//
+// Returns: nothing; the call never returns in practice.
+//
+// Author: Levi Schoonover.
 void load_fail3() {
   LCD.SetFontScale(0.5);
   LCD.WriteAt("Error loading level", 5, 5);
@@ -24,6 +65,21 @@ void load_fail3() {
   Sleep(999999999);
 }
 
+// Constructs a mob of the given kind: sets the type-specific collision
+// box (raised by its height so the mob stands on the spawn point),
+// animation list and lengths, sprite sheet paths, drawing offset, and
+// movement parameters, then loads each sprite sheet and precomputes its
+// horizontally mirrored copy for drawing in the opposite direction. A
+// sprite file that cannot be loaded shows a fatal error and halts the
+// program.
+//
+// Args:
+//   sp: the spawn position (the mob's feet), in world pixels.
+//   mt: the kind of mob to create.
+//
+// Returns: nothing; the object is constructed.
+//
+// Author: Levi Schoonover.
 Mob::Mob(Coords sp, MobType mt) : position{sp}, mt{mt} {
   switch (mt) {
     case MobType::Bee:
@@ -75,41 +131,48 @@ Mob::Mob(Coords sp, MobType mt) : position{sp}, mt{mt} {
       break;
   }
 
-  // Load sprites
   for (size_t i = 0; i < num_animations; i++) {
-    // Load PNG
     Tigr* normal = tigrLoadImage(sprite_filepaths[i]);
     if (!normal) load_fail3();
     sprites.push_back(normal);
 
-    // Precompute flipped sprites
     Tigr* reversed = tigrBitmap(normal->w, normal->h);
     for (int x = 0; x < normal->w; x++) {
-      tigrBlit(reversed,  // Destination
-               normal,    // Source
-               (x / sprite_size.x + 1) * sprite_size.x -
-                   (x + 1) % sprite_size.x,  // Desination X
-               0,                            // Destination Y
-               x,                            // Source X
-               0,                            // Source Y
-               1,                            // Width
-               sprite_size.y                 // Height
-      );
+      tigrBlit(
+          reversed, normal,
+          (x / sprite_size.x + 1) * sprite_size.x - (x + 1) % sprite_size.x, 0,
+          x, 0, 1, sprite_size.y);
     }
     sprites_flipped.push_back(reversed);
   }
 }
 
+// Advances the mob by one tick: applies the type-specific AI (the bee
+// drifts toward the player when within range and wanders otherwise; the
+// boar charges at four times its walking speed while it has detected
+// the player; the snail stops while the player is detected), moves the
+// mob with gravity and jump-pad launches, resolves collisions against
+// blocks, one-way platforms, half-tiles (slabs), and deadly tiles,
+// turns the mob around at ledges it would walk off, kills it on deadly
+// tiles or when it leaves the map, detects the player's proximity, and
+// updates the animation state and frame counter. A dead mob only plays
+// its slowed death animation.
+//
+// Args:
+//   level:  the level whose terrain, tile size, map width, and jump pad
+//           velocity the mob interacts with.
+//   player: the player the mob's AI reacts to.
+//
+// Returns: nothing.
+//
+// Author: Levi Schoonover.
 void Mob::tick(const Level& level, const Player& player) {
-  auto die = [&]() {
-    dead = true;
-    // Play sounds?
-  };
+  auto die = [&]() { dead = true; };
 
   if (dead) {
     animation_frame++;
     if (animation_frame >= dead_ticks) return;
-    if (animation_frame % 5 != 0) return;  // Slo mo death
+    if (animation_frame % 5 != 0) return;
   }
 
   Collision real_last_tile_type = Collision::None;
@@ -121,7 +184,6 @@ void Mob::tick(const Level& level, const Player& player) {
   const double y1 = position.y + EPSILON;
   const double y2 = position.y + size.y - EPSILON;
 
-  // Lambda for checking tile type at position
   auto idx_at_coords = [&level](const Coords& coords) {
     const int idx =
         static_cast<int>(coords.x) / level.tile_size +
@@ -145,13 +207,9 @@ void Mob::tick(const Level& level, const Player& player) {
                 level.tile_size / 2 ||
         tt == Collision::SlabLeft &&
             static_cast<int>(coords.x) % level.tile_size >=
-                level.tile_size / 2  // Must be >= because int rounds down, so
-                                     // boundary is no collision
-        || tt == Collision::SlabRight &&
-               static_cast<int>(coords.x) % level.tile_size <
-                   level.tile_size / 2  // Must be < because int rounds down, so
-                                        // boundary is collision
-    )
+                level.tile_size / 2 ||
+        tt == Collision::SlabRight &&
+            static_cast<int>(coords.x) % level.tile_size < level.tile_size / 2)
       return Collision::None;
     if (tt == Collision::SlabBottom || tt == Collision::SlabTop ||
         tt == Collision::SlabLeft || tt == Collision::SlabRight) {
@@ -168,14 +226,11 @@ void Mob::tick(const Level& level, const Player& player) {
 
   if (idx_at_coords(position) == -1) die();
 
-  // simple AI to move
   const bool input_left = !wants_to_move_right;
   const bool input_right = wants_to_move_right;
   const bool input_up = wants_to_jump;
   if (input_left != input_right) facing_right = input_right;
 
-  // Update velocity according to AI input
-  // The keyboard input is cached between frames
   this_tile_jump_pad = false;
   double target_vel_x =
       (input_left ? -move_speed : 0) + (input_right ? move_speed : 0);
@@ -191,8 +246,7 @@ void Mob::tick(const Level& level, const Player& player) {
   if (mt == MobType::Bee) {
     if (dist_squared(position, player.position) < 14000)
       velocity.y += position.y < player.position.y ? 0.002 : -0.002;
-    velocity.y += velocity.y * velocity.y * (velocity.y > 0 ? -1 : 1) *
-                  0.005;  // Air restistance
+    velocity.y += velocity.y * velocity.y * (velocity.y > 0 ? -1 : 1) * 0.005;
     if (dist_squared(position, player.position) < 14000)
       velocity.x += position.x < player.position.x ? 0.002 : -0.002;
     else
@@ -203,32 +257,25 @@ void Mob::tick(const Level& level, const Player& player) {
   } else {
     velocity.x += (target_vel_x - velocity.x) * move_acceleration;
     if (input_up && on_ground) {
-      // Jump
       if (velocity.y > -jump_strength) velocity.y = -jump_strength;
       wants_to_jump = false;
     } else {
-      // Gravity
       velocity.y += gravity;
-      // Air resistance
       velocity.y +=
           velocity.y * velocity.y * (velocity.y > 0 ? -1 : 1) * air_resistance;
     }
   }
 
-  // Move in Y direction and check for collisions
   on_ground = false;
   if (  // Collision Down
-      (velocity.y > 0 &&
-       (tile_at_coords({x1, y2}) == Collision::Block ||
-        tile_at_coords({x2, y2}) ==
-            Collision::Block))  // Check lower left, lower right corner
-      || (                      // Special case for platform collision
-             velocity.y > 0 &&
-             static_cast<int>(y2) / level.tile_size !=
-                 static_cast<int>(y2 - velocity.y) /
-                     level.tile_size  // Passed between block boundaries
-             && (tile_at_coords({x1, y2}) == Collision::Platform ||
-                 tile_at_coords({x2, y2}) == Collision::Platform))) {
+      (velocity.y > 0 && (tile_at_coords({x1, y2}) == Collision::Block ||
+                          tile_at_coords({x2, y2}) == Collision::Block)) ||
+      (  // Special case for platform collision
+          velocity.y > 0 &&
+          static_cast<int>(y2) / level.tile_size !=
+              static_cast<int>(y2 - velocity.y) / level.tile_size &&
+          (tile_at_coords({x1, y2}) == Collision::Platform ||
+           tile_at_coords({x2, y2}) == Collision::Platform))) {
     position.y =
         static_cast<int>(position.y + size.y) / level.tile_size *
             level.tile_size -
@@ -252,10 +299,8 @@ void Mob::tick(const Level& level, const Player& player) {
         player_detected_ticks == 0)
       wants_to_move_right = true;
   }
-  if (velocity.y < 0 &&
-      (tile_at_coords({x1, y1}) == Collision::Block ||
-       tile_at_coords({x2, y1}) ==
-           Collision::Block)) {  // Check upper left, upper right corner
+  if (velocity.y < 0 && (tile_at_coords({x1, y1}) == Collision::Block ||
+                         tile_at_coords({x2, y1}) == Collision::Block)) {
     position.y =
         static_cast<int>(position.y + size.y) / level.tile_size *
             level.tile_size -
@@ -267,7 +312,6 @@ void Mob::tick(const Level& level, const Player& player) {
     }
   }
 
-  // Move in X direction and check for collisions
   real_last_tile_type = Collision::None;
   this_tile_kills_you = false;
   position.x += velocity.x;
@@ -276,10 +320,8 @@ void Mob::tick(const Level& level, const Player& player) {
   const double y1b = position.y + EPSILON;
   const double y2b = position.y + size.y - EPSILON;
 
-  if (velocity.x > 0 &&
-      (tile_at_coords({x2b, y1b}) == Collision::Block ||
-       tile_at_coords({x2b, y2b}) ==
-           Collision::Block)) {  // Check upper right, lower right corner
+  if (velocity.x > 0 && (tile_at_coords({x2b, y1b}) == Collision::Block ||
+                         tile_at_coords({x2b, y2b}) == Collision::Block)) {
     if (this_tile_kills_you && real_last_tile_type != Collision::SlabLeft) {
       die();
       velocity.x = -jump_strength;
@@ -297,10 +339,8 @@ void Mob::tick(const Level& level, const Player& player) {
         size.x +
         (real_last_tile_type == Collision::SlabRight ? level.tile_size / 2 : 0);
   }
-  if (velocity.x < 0 &&
-      (tile_at_coords({x1b, y1b}) == Collision::Block ||
-       tile_at_coords({x1b, y2b}) ==
-           Collision::Block)) {  // Check upper left, lower left corner
+  if (velocity.x < 0 && (tile_at_coords({x1b, y1b}) == Collision::Block ||
+                         tile_at_coords({x1b, y2b}) == Collision::Block)) {
     if (this_tile_kills_you && real_last_tile_type != Collision::SlabRight) {
       die();
       velocity.x = jump_strength;
@@ -329,7 +369,6 @@ void Mob::tick(const Level& level, const Player& player) {
     bounce2.play();
   }
 
-  // Check for proximity with player
   double distance_y_to_player =
       (player.position.y + player.size.y) - (position.y + size.y);
   double distance_x_to_player = player.position.x - position.x;
@@ -341,8 +380,6 @@ void Mob::tick(const Level& level, const Player& player) {
     player_detected_ticks = 400;
   }
 
-  // Determine which animation
-  // This is here because draw should be read only
   size_t new_as;
   switch (mt) {
     case MobType::Bee:
@@ -389,25 +426,28 @@ void Mob::tick(const Level& level, const Player& player) {
   }
 }
 
+// Draws the mob: blits the current frame of its current animation from
+// the sprite sheet, using the precomputed mirrored copy when the mob
+// faces right, offset from the camera by draw_offset. A mob whose death
+// animation has finished is not drawn.
+//
+// Args:
+//   camera: top-left world coordinate of the visible screen area, in
+//           pixels.
+//
+// Returns: nothing.
+//
+// Author: Levi Schoonover.
 void Mob::draw(const Coords& camera) const {
-  if (dead && animation_frame >= dead_ticks) return;  // Dead
+  if (dead && animation_frame >= dead_ticks) return;
 
   int frame = animation_frame / animation_length[animation_index];
 
-  tigrBlitAlpha(
-      LCD.getScreen(),  // Destination
-      facing_right ? sprites_flipped[animation_index]
-                   : sprites[animation_index],              // Source
-      position.x - camera.x + draw_offset.x,                // Destination x
-      position.y - camera.y + draw_offset.y,                // Destination y
-      frame * sprite_size.x % sprites[animation_index]->w,  // Source x
-      0,                                                    // Source y
-      sprite_size.x,                                        // Width
-      sprite_size.y,                                        // Height
-      1.0                                                   // Alpha
-  );
-
-  // LCD.SetFontColor(0xff0000);
-  // LCD.FillRectangle(position.x - camera.x, position.y - camera.y, size.x,
-  // size.y);
+  tigrBlitAlpha(LCD.getScreen(),
+                facing_right ? sprites_flipped[animation_index]
+                             : sprites[animation_index],
+                position.x - camera.x + draw_offset.x,
+                position.y - camera.y + draw_offset.y,
+                frame * sprite_size.x % sprites[animation_index]->w, 0,
+                sprite_size.x, sprite_size.y, 1.0);
 }

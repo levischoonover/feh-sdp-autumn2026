@@ -1,3 +1,21 @@
+// player.cpp -- implementation of the Player class: the player
+// character (Ducky). Handles the keyboard input, the movement physics
+// (run, jump, double jump, wall jump, ledge grab, and dash),
+// collisions with the terrain, collectibles, checkpoints, and mobs,
+// the statistics, the death/respawn and win cycles, and the sprite
+// animations and sounds.
+//
+// Outside sources referenced by this file:
+//   - FEH simulator libraries (lib/simulator_libraries, a git submodule
+//     of code.osu.edu/fehelectronics/proteus_software): FEHLCD.h
+//     provides the LCD drawing API and screen access; FEHKeyboard.h
+//     provides the Keyboard input singleton; FEHSound.h provides
+//     FEHSound for the sound effects; FEHUtility.h provides
+//     TimeNowMSec(); tigr.h provides image loading, bitmap creation,
+//     filling, and blitting.
+//
+// Author: Levi Schoonover.
+
 #include "player.h"
 
 #include <FEHKeyboard.h>
@@ -5,43 +23,87 @@
 #include <FEHSound.h>
 #include <FEHUtility.h>
 
+// Small tolerance subtracted from the edges of the collision box so a
+// box resting exactly on a tile boundary does not count as touching it.
+//
+// Author: Levi Schoonover.
 constexpr double EPSILON = 0.000001;
 
+// Sound effect played when the player jumps.
+//
+// Author: Levi Schoonover.
 FEHSound jump("level/sounds/jump.wav");
+
+// Sound effect played when the player collects a coin.
+//
+// Author: Levi Schoonover.
 FEHSound coin("level/sounds/coin.wav");
+
+// Sound effect played when the player dashes.
+//
+// Author: Levi Schoonover.
 FEHSound dash("level/sounds/dash.wav");
+
+// Sound effect played when the player is launched by a jump pad.
+//
+// Author: Levi Schoonover.
 FEHSound bounce("level/sounds/bounce.wav");
+
+// Sound effect played when the player reaches a checkpoint and the game
+// is saved.
+//
+// Author: Levi Schoonover.
 FEHSound checkpoint2("level/sounds/checkpoint2.wav");
+
+// Sound effect played when the player takes fall damage from a hard
+// landing.
+//
+// Author: Levi Schoonover.
 FEHSound drop("level/sounds/drop.wav");
+
+// Sound effect played when the player dies.
+//
+// Author: Levi Schoonover.
 FEHSound death("level/sounds/death.wav");
+
+// Second damage sound layered with the death sound.
+//
+// Author: Levi Schoonover.
 FEHSound death2("level/sounds/minecraft damage.wav");
+
+// Sound effect played when the player collects a double-jump pickup.
+//
+// Author: Levi Schoonover.
 FEHSound doublejump("level/sounds/doublejump.wav");
 
-// Constructor
+// Constructs the player: the starting position is the saved checkpoint
+// position (stats.player_spawn_x/y) when one exists -- the saved values
+// are nonzero -- otherwise the level's start point, raised by the
+// collision box height; every animation's sprite sheet is loaded and
+// its mirrored copy precomputed; and the full-screen death overlay
+// bitmap is created and filled with translucent red.
+//
+// Args:
+//   level: the level providing the start position.
+//   game:  the game whose saved spawn position overrides the level's
+//          start point when nonzero.
+//
+// Returns: nothing; the object is constructed.
+//
+// Author: Levi Schoonover.
 Player::Player(const Level& level, const Game& game)
     : position{game.stats.player_spawn_x != 0 ? game.stats.player_spawn_x
                                               : level.player_spawn.x,
                game.stats.player_spawn_y != 0 ? game.stats.player_spawn_y
-                                              : level.player_spawn.y - size.y}
-// Starting position
-{
+                                              : level.player_spawn.y - size.y} {
   for (size_t i = 0; i < num_animations; i++) {
-    // Load PNG
     sprites[i] = tigrLoadImage(sprite_filepaths[i]);
 
-    // Precompute flipped sprites
     sprites_flipped[i] = tigrBitmap(sprites[i]->w, sprites[i]->h);
     for (int x = 0; x < sprites[i]->w; x++) {
-      tigrBlit(sprites_flipped[i],  // Destination
-               sprites[i],          // Source
-               (x / sprite_size + 1) * sprite_size -
-                   (x + 1) % sprite_size,  // Desination X
-               0,                          // Destination Y
-               x,                          // Source X
-               0,                          // Source Y
-               1,                          // Width
-               sprite_size                 // Height
-      );
+      tigrBlit(sprites_flipped[i], sprites[i],
+               (x / sprite_size + 1) * sprite_size - (x + 1) % sprite_size, 0,
+               x, 0, 1, sprite_size);
     }
   }
 
@@ -49,6 +111,27 @@ Player::Player(const Level& level, const Game& game)
   tigrFill(death_overlay, 0, 0, LCD_WIDTH, LCD_HEIGHT, {170, 0, 0, 255});
 }
 
+// Advances the player by one tick: reads the keyboard input (arrows or
+// WASD to move, up to jump, down to drop through platforms, space to
+// dash), runs the movement physics (run acceleration, jumping from the
+// ground, a wall, or a collected double jump, with ledge-climb and
+// wall-jump variants, variable jump height, a dash with cooldown,
+// gravity, and air resistance), resolves collisions against the
+// terrain (including half-tiles, one-way platforms, deadly tiles, and
+// jump pads), handles collectible, checkpoint, and mob contact (which
+// kills the player), updates the statistics (jumps, coins, blocks
+// walked), runs the death/respawn and win cycles, and updates the
+// animation state.
+//
+// Args:
+//   level: the level providing the terrain, collectibles, mobs, and
+//          checkpoints, and receiving the confetti and save requests.
+//   game:  the game whose statistics are updated and whose save is
+//          written at a checkpoint.
+//
+// Returns: nothing.
+//
+// Author: Levi Schoonover.
 void Player::tick(Level& level, Game& game) {
   if (win) win_ticks++;
   if (win_ticks > 300) {
@@ -80,7 +163,6 @@ void Player::tick(Level& level, Game& game) {
     return;
   }
 
-  // Get keyboard input
   const bool input_left =
       (Keyboard.isPressed(KEY_LEFT) || Keyboard.isPressed(KEY_A)) && !dead;
   const bool input_right =
@@ -92,7 +174,6 @@ void Player::tick(Level& level, Game& game) {
   const bool input_dash = Keyboard.isPressed(KEY_SPACE) && !dead;
   if (input_left != input_right && !on_wall) facing_right = input_right;
 
-  // Lambda for checking tile type at position
   auto idx_at_coords = [&level](const Coords& coords) {
     const int idx =
         static_cast<int>(coords.x) / level.tile_size +
@@ -116,13 +197,9 @@ void Player::tick(Level& level, Game& game) {
                 level.tile_size / 2 ||
         tt == Collision::SlabLeft &&
             static_cast<int>(coords.x) % level.tile_size >=
-                level.tile_size / 2  // Must be >= because int rounds down, so
-                                     // boundary is no collision
-        || tt == Collision::SlabRight &&
-               static_cast<int>(coords.x) % level.tile_size <
-                   level.tile_size / 2  // Must be < because int rounds down, so
-                                        // boundary is collision
-    )
+                level.tile_size / 2 ||
+        tt == Collision::SlabRight &&
+            static_cast<int>(coords.x) % level.tile_size < level.tile_size / 2)
       return Collision::None;
     if (tt == Collision::SlabBottom || tt == Collision::SlabTop ||
         tt == Collision::SlabLeft || tt == Collision::SlabRight) {
@@ -161,19 +238,15 @@ void Player::tick(Level& level, Game& game) {
     const double x2b = position.x + size.x - EPSILON;
     const double y1b = position.y + EPSILON;
     const double y2b = position.y + size.y - EPSILON;
-    if (velocity.x > 0 &&
-        (tile_at_coords({x2b, y1b}) == Collision::Block ||
-         tile_at_coords({x2b, y2b}) ==
-             Collision::Block)) {  // Check upper right, lower right corner
+    if (velocity.x > 0 && (tile_at_coords({x2b, y1b}) == Collision::Block ||
+                           tile_at_coords({x2b, y2b}) == Collision::Block)) {
       position.x = static_cast<int>(position.x + size.x) / level.tile_size *
                        level.tile_size -
                    size.x;
       velocity.x = 0;
     }
-    if (velocity.x < 0 &&
-        (tile_at_coords({x1b, y1b}) == Collision::Block ||
-         tile_at_coords({x1b, y2b}) ==
-             Collision::Block)) {  // Check upper left, lower left corner
+    if (velocity.x < 0 && (tile_at_coords({x1b, y1b}) == Collision::Block ||
+                           tile_at_coords({x1b, y2b}) == Collision::Block)) {
       position.x = (static_cast<int>(position.x) / level.tile_size + 1) *
                    level.tile_size;
       velocity.x = 0;
@@ -182,12 +255,9 @@ void Player::tick(Level& level, Game& game) {
     return;
   }
 
-  if (dash_remaining < -1) dash_remaining++;  // cooldown
-  if (dash_remaining == -1 && on_ground)
-    dash_remaining = 0;  // Must be on ground to reset
+  if (dash_remaining < -1) dash_remaining++;
+  if (dash_remaining == -1 && on_ground) dash_remaining = 0;
 
-  // Update velocity according to keyboard input
-  // The keyboard input is cached between frames
   this_tile_jump_pad = false;
   if (input_down) on_wall = false;
   const double target_vel_x =
@@ -202,17 +272,14 @@ void Player::tick(Level& level, Game& game) {
       (on_ground || (double_jump && !up_input_buffered) ||
        (on_wall && !up_input_buffered)) &&
       !up_input_consumed) {
-    // Jump
     if (velocity.y > -jump_strength) velocity.y = -jump_strength;
     up_input_consumed = true;
     double_jump = false;
     if (on_wall) {
       if (on_ledge &&
           ((on_right_wall && input_right) || (!on_right_wall && input_left))) {
-        // Ledge recovery
         velocity.y *= ledge_jump_penalty;
       } else {
-        // Normal wall jump
         velocity.x = move_speed * (on_right_wall ? -1 : 1);
         post_wall_jump = true;
       }
@@ -222,7 +289,6 @@ void Player::tick(Level& level, Game& game) {
     jump.setVolume(0.2);
     jump.play();
   } else {
-    // Gravity
     if (!(on_wall && on_ledge))
       velocity.y += gravity *
                     ((velocity.y < 0 && !post_jump_pad)
@@ -230,7 +296,6 @@ void Player::tick(Level& level, Game& game) {
                                      : gravity_mult_input_released)
                          : 1) *
                     slowdown;
-    // Air resistance
     velocity.y += velocity.y * velocity.y *
                   (on_wall ? wall_air_resistance : air_resistance) *
                   (velocity.y > 0 ? -1 : 1);
@@ -242,7 +307,6 @@ void Player::tick(Level& level, Game& game) {
   if (!input_up) up_input_consumed = false;
   up_input_buffered = input_up;
 
-  // Move in Y direction and check for collisions
   on_ground = false;
   real_last_tile_type = Collision::None;
   position.y += velocity.y * slowdown;
@@ -252,17 +316,14 @@ void Player::tick(Level& level, Game& game) {
   const double y1 = position.y + EPSILON;
   const double y2 = position.y + size.y - EPSILON;
   if (  // Collision Down
-      (velocity.y > 0 &&
-       (tile_at_coords({x1, y2}) == Collision::Block ||
-        tile_at_coords({x2, y2}) ==
-            Collision::Block))  // Check lower left, lower right corner
-      || (                      // Special case for platform collision
-             velocity.y > 0 && (!input_down || down_input_buffered) &&
-             static_cast<int>(y2) / level.tile_size !=
-                 static_cast<int>(y2 - velocity.y) /
-                     level.tile_size  // Passed between block boundaries
-             && (tile_at_coords({x1, y2}) == Collision::Platform ||
-                 tile_at_coords({x2, y2}) == Collision::Platform))) {
+      (velocity.y > 0 && (tile_at_coords({x1, y2}) == Collision::Block ||
+                          tile_at_coords({x2, y2}) == Collision::Block)) ||
+      (  // Special case for platform collision
+          velocity.y > 0 && (!input_down || down_input_buffered) &&
+          static_cast<int>(y2) / level.tile_size !=
+              static_cast<int>(y2 - velocity.y) / level.tile_size &&
+          (tile_at_coords({x1, y2}) == Collision::Platform ||
+           tile_at_coords({x2, y2}) == Collision::Platform))) {
     position.y =
         static_cast<int>(position.y + size.y) / level.tile_size *
             level.tile_size -
@@ -282,10 +343,8 @@ void Player::tick(Level& level, Game& game) {
       velocity.y = -jump_strength;
     }
   }
-  if (velocity.y < 0 &&
-      (tile_at_coords({x1, y1}) == Collision::Block ||
-       tile_at_coords({x2, y1}) ==
-           Collision::Block)) {  // Check upper left, upper right corner
+  if (velocity.y < 0 && (tile_at_coords({x1, y1}) == Collision::Block ||
+                         tile_at_coords({x2, y1}) == Collision::Block)) {
     position.y =
         static_cast<int>(position.y + size.y) / level.tile_size *
             level.tile_size -
@@ -299,12 +358,10 @@ void Player::tick(Level& level, Game& game) {
   down_input_buffered = input_down;
 
   if (on_wall) {
-    // Check we're still on the wall
     on_wall = tile_at_coords(
                   {position.x + (on_right_wall ? size.x + EPSILON : -EPSILON),
                    position.y + size.y / 2}) == Collision::Block;
   } else {
-    // Move in X direction and check for collisions
     real_last_tile_type = Collision::None;
     this_tile_kills_you = false;
     position.x += velocity.x * slowdown;
@@ -312,36 +369,29 @@ void Player::tick(Level& level, Game& game) {
     const double x2b = position.x + size.x - EPSILON;
     const double y1b = position.y + EPSILON;
     const double y2b = position.y + size.y - EPSILON;
-    // Latch onto wall: helper
     auto latch_onto_wall = [&](const Coords& top_corner) {
       // If you found this comment, congratulations! visit levischoonover.dev
       // for a free cookie
-      if (tile_at_coords(top_corner) !=
-              Collision::Block  // Top of player must be in wall
-          || tile_at_coords({top_corner.x, position.y + size.y / 2}) !=
-                 Collision::Block  // Middle of player must be in wall
-          || velocity.y <= 0       // May only latch onto wall when falling
-          || input_down            // Down key will cancel ledge
-          || tile_at_coords(
-                 {x1b + size.x / 2, y1b + size.y / 2 + level.tile_size}) ==
-                 Collision::Block  // Check one block below the player-- no one
-                                   // block ledges
-      )
+      if (tile_at_coords(top_corner) != Collision::Block ||
+          tile_at_coords({top_corner.x, position.y + size.y / 2}) !=
+              Collision::Block ||
+          velocity.y <= 0 || input_down ||
+          tile_at_coords(
+              {x1b + size.x / 2, y1b + size.y / 2 + level.tile_size}) ==
+              Collision::Block)
         return;
       on_wall = true;
       on_right_wall = velocity.x > 0;
       on_ledge = tile_at_coords({top_corner.x, top_corner.y - velocity.y}) ==
                  Collision::None;
       if (on_ledge)
-        position.y = static_cast<int>(position.y / level.tile_size) *
-                     level.tile_size;  // Move y position flush with ledge
+        position.y =
+            static_cast<int>(position.y / level.tile_size) * level.tile_size;
       velocity.y = 0;
     };
 
-    if (velocity.x > 0 &&
-        (tile_at_coords({x2b, y1b}) == Collision::Block ||
-         tile_at_coords({x2b, y2b}) ==
-             Collision::Block)) {  // Check upper right, lower right corner
+    if (velocity.x > 0 && (tile_at_coords({x2b, y1b}) == Collision::Block ||
+                           tile_at_coords({x2b, y2b}) == Collision::Block)) {
       if (this_tile_kills_you && real_last_tile_type != Collision::SlabLeft) {
         die();
         velocity.x = -jump_strength;
@@ -356,10 +406,8 @@ void Player::tick(Level& level, Game& game) {
           (real_last_tile_type == Collision::SlabRight ? level.tile_size / 2
                                                        : 0);
     }
-    if (velocity.x < 0 &&
-        (tile_at_coords({x1b, y1b}) == Collision::Block ||
-         tile_at_coords({x1b, y2b}) ==
-             Collision::Block)) {  // Check upper left, lower left corner
+    if (velocity.x < 0 && (tile_at_coords({x1b, y1b}) == Collision::Block ||
+                           tile_at_coords({x1b, y2b}) == Collision::Block)) {
       if (this_tile_kills_you && real_last_tile_type != Collision::SlabRight) {
         die();
         velocity.x = jump_strength;
@@ -389,12 +437,10 @@ void Player::tick(Level& level, Game& game) {
     bounce.play();
   }
 
-  // Check for collision with collectibles
   const int idx =
       idx_at_coords({position.x + size.x / 2, position.y + size.y / 2});
   if (idx != -1 &&
       level.collectible_tiles.contains(level.collectible_layer.tiles[idx])) {
-    // Consume collectible
     int tile_id = level.collectible_layer.tiles[idx];
     Collectible c_type = level.collectible_tiles[tile_id];
     if (c_type == Collectible::Coin) {
@@ -406,8 +452,7 @@ void Player::tick(Level& level, Game& game) {
       double_jump = true;
       level.tile_replacement_queue.push(
           {idx, tile_id,
-           TimeNowMSec() + 2000});  // Level will put the doublejump item back
-                                    // after 3 seconds
+           TimeNowMSec() + 2000});  // the level restores it after 2 s
       doublejump.setVolume(0.1);
       doublejump.play();
     }
@@ -420,7 +465,6 @@ void Player::tick(Level& level, Game& game) {
     if (!touching_checkpoint) {
       checkpoint2.setVolume(0.2);
       checkpoint2.play();
-      // Save game
       game.stats.player_spawn_x = position.x;
       game.stats.player_spawn_y = position.y;
       game.save(level);
@@ -434,7 +478,6 @@ void Player::tick(Level& level, Game& game) {
   }
 
   for (Mob mob : level.mobs) {
-    // Rectangle collision formula
     if (!dead && mob.position.x < position.x + size.x &&
         mob.position.x + mob.size.x > position.x &&
         mob.position.y < position.y + size.y &&
@@ -444,8 +487,6 @@ void Player::tick(Level& level, Game& game) {
     }
   }
 
-  // Determine which animation
-  // This is here because draw should be read only
   AnimationStatus new_as;
   if (dead)
     new_as = AnimationStatus::Dead;
@@ -474,27 +515,34 @@ void Player::tick(Level& level, Game& game) {
   game.stats.blocks_walked += (x < 0 ? -x : x) / level.tile_size;
 }
 
+// Draws the player: blits the current animation frame from the sprite
+// sheet -- the mirrored copy when the player faces left, because the
+// sheets are stored facing right -- offset from the camera by
+// draw_offset. The landing animation holds on its second frame, and
+// the red death overlay fades in over the screen while dead.
+//
+// Args:
+//   camera: top-left world coordinate of the visible screen area, in
+//           pixels.
+//
+// Returns: nothing.
+//
+// Author: Levi Schoonover.
 void Player::draw(const Coords& camera) const {
   size_t sprite_idx = static_cast<size_t>(animation_status);
 
   int frame = animation_frame / animation_length[sprite_idx];
-  if (animation_status == AnimationStatus::Land && frame > 1)
-    frame = 1;  // Duck should stay on second frame of land animation
+  if (animation_status == AnimationStatus::Land && frame > 1) frame = 1;
 
-  tigrBlitAlpha(LCD.getScreen(),  // Destination
-                facing_right ? sprites[sprite_idx]
-                             : sprites_flipped[sprite_idx],    // Source
-                position.x - camera.x + draw_offset.x,         // Destination x
-                position.y - camera.y + draw_offset.y,         // Destination y
-                frame * sprite_size % sprites[sprite_idx]->w,  // Source x
-                0,                                             // Source y
-                sprite_size,                                   // Width
-                sprite_size,                                   // Height
-                1.0                                            // Alpha
-  );
+  tigrBlitAlpha(
+      LCD.getScreen(),
+      facing_right ? sprites[sprite_idx] : sprites_flipped[sprite_idx],
+      position.x - camera.x + draw_offset.x,
+      position.y - camera.y + draw_offset.y,
+      frame * sprite_size % sprites[sprite_idx]->w, 0, sprite_size, sprite_size,
+      1.0);
 
   if (dead) {
-    // Death overlay
     float x = animation_frame * 0.0005;
     if (x > 1.0) x = 1.0;
     tigrBlitAlpha(LCD.getScreen(), death_overlay, 0, 0, 0, 0, LCD_WIDTH,
