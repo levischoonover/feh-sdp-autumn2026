@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="300" height="80" tilewidth="16" tileheight="16" infinite="0" nextlayerid="9" nextobjectid="55">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="300" height="80" tilewidth="16" tileheight="16" infinite="0" nextlayerid="9" nextobjectid="56">
  <tileset firstgid="1" source="../tilesets/Tiles.tsx"/>
  <tileset firstgid="626" source="../tilesets/placeholder.tsx"/>
  <tileset firstgid="628" source="../tilesets/custom.tsx"/>
@@ -527,9 +527,6 @@
   <object id="39" name="Spawn Snail" x="1792" y="704">
    <point/>
   </object>
-  <object id="40" name="Spawn Bee" x="1920" y="496">
-   <point/>
-  </object>
   <object id="42" name="Spawn Bee" x="1680" y="576">
    <point/>
   </object>
@@ -537,9 +534,6 @@
    <point/>
   </object>
   <object id="49" name="Spawn Boar" x="2448" y="288">
-   <point/>
-  </object>
-  <object id="50" name="Spawn Bee" x="2560" y="320">
    <point/>
   </object>
   <object id="51" name="Spawn Boar" x="2736" y="464">
