@@ -530,22 +530,16 @@
   <object id="40" name="Spawn Bee" x="1920" y="496">
    <point/>
   </object>
-  <object id="41" name="Spawn Bee" x="1728" y="544">
+  <object id="41" name="Spawn Bee" x="1760" y="576">
    <point/>
   </object>
-  <object id="42" name="Spawn Bee" x="1728" y="624">
+  <object id="42" name="Spawn Bee" x="1680" y="576">
    <point/>
   </object>
   <object id="43" name="Spawn Bee" x="1840" y="640">
    <point/>
   </object>
-  <object id="46" name="Spawn Bee" x="1808" y="560">
-   <point/>
-  </object>
-  <object id="47" name="Spawn Bee" x="1664" y="576">
-   <point/>
-  </object>
-  <object id="48" name="Spawn Bee" x="1920" y="544">
+  <object id="48" name="Spawn Bee" x="1968" y="528">
    <point/>
   </object>
  </objectgroup>

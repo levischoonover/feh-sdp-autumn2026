@@ -299,8 +299,8 @@ Level::Level(Game& game) {
     layer_tiles.push_back(std::stoi(layer_text.substr(idx_start)));
 
     if (std::string(layer_node.attribute("name").value()) == "Collectibles") {
+      collectible_layer_original = {layer_tiles, {1.0, 1.0}, 1.0};
       if (game.collecibles_layer.empty()) {
-        collectible_layer_original = {layer_tiles, {1.0, 1.0}, 1.0};
         collectible_layer = {std::move(layer_tiles), {1.0, 1.0}, 1.0};
       } else {
         collectible_layer = {
