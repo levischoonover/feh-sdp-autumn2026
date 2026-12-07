@@ -71,6 +71,7 @@ class Mob
         static constexpr double move_acceleration = 0.05;
         static constexpr double air_resistance = 0.0015;
         bool wants_to_move_right = true;
+        bool wants_to_jump{};
 
         int player_detected_ticks = 0;
 

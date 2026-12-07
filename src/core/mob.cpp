@@ -161,7 +161,7 @@ void Mob::tick(const Level& level, const Player& player) {
     // simple AI to move
     const bool input_left = !wants_to_move_right;
     const bool input_right = wants_to_move_right;
-    const bool input_up = false;
+    const bool input_up = wants_to_jump;
     if (input_left != input_right) facing_right = input_right;
 
 
@@ -179,20 +179,20 @@ void Mob::tick(const Level& level, const Player& player) {
     }
     const bool decelerating = target_vel_x < velocity.x ^ velocity.x < 0;
     velocity.x += (target_vel_x - velocity.x) * move_acceleration;
-    if (input_up) {
+    if (input_up && on_ground) {
         // Jump
         if (velocity.y > -jump_strength) velocity.y = -jump_strength;
+        wants_to_jump = false;
     } else {
         // Gravity
         velocity.y += gravity;
         // Air resistance
         velocity.y += velocity.y * velocity.y * (velocity.y > 0 ? -1 : 1) * air_resistance;
-
     }
 
     
     // Move in Y direction and check for collisions
-
+    on_ground = false;
     if ( // Collision Down
         (velocity.y > 0 && (tile_at_coords({x1, y2}) == Collision::Block || tile_at_coords({x2, y2}) == Collision::Block)) // Check lower left, lower right corner
         || ( // Special case for platform collision
@@ -208,8 +208,8 @@ void Mob::tick(const Level& level, const Player& player) {
             die();
             velocity.y = -jump_strength;
         }
-        if (wants_to_move_right && tile_at_coords({x2, y2}) == Collision::None && tile_at_coords({x1 - level.tile_size, position.y + size.y - EPSILON}) == Collision::None) wants_to_move_right = false;
-        if (!wants_to_move_right && tile_at_coords({x1, y2}) == Collision::None && tile_at_coords({x2 + level.tile_size, position.y + size.y - EPSILON}) == Collision::None) wants_to_move_right = true;
+        if (wants_to_move_right && tile_at_coords({x2, y2}) == Collision::None && tile_at_coords({x1 - level.tile_size, position.y + size.y - EPSILON}) == Collision::None && player_detected_ticks == 0) wants_to_move_right = false;
+        if (!wants_to_move_right && tile_at_coords({x1, y2}) == Collision::None && tile_at_coords({x2 + level.tile_size, position.y + size.y - EPSILON}) == Collision::None && player_detected_ticks == 0) wants_to_move_right = true;
     }
     if (velocity.y < 0 && (tile_at_coords({x1, y1}) == Collision::Block || tile_at_coords({x2, y1}) == Collision::Block)) { // Check upper left, upper right corner
         position.y = static_cast<int>(position.y + size.y) / level.tile_size * level.tile_size - (real_last_tile_type == Collision::SlabTop ? level.tile_size / 2 : 0);
@@ -236,7 +236,11 @@ void Mob::tick(const Level& level, const Player& player) {
             velocity.x = -jump_strength;
         } else {
             velocity.x = 0;
-            wants_to_move_right = false;
+            if (player_detected_ticks == 0 || mt != MobType::Boar) {
+                wants_to_move_right = false;
+            } else {
+                wants_to_jump = true;
+            }
         }
         position.x = static_cast<int>(position.x + size.x) / level.tile_size * level.tile_size - size.x + (real_last_tile_type == Collision::SlabRight ? level.tile_size / 2 : 0);
     }
@@ -246,7 +250,11 @@ void Mob::tick(const Level& level, const Player& player) {
             velocity.x = jump_strength;
         } else {
             velocity.x = 0;
-            wants_to_move_right = true;
+            if (player_detected_ticks == 0 || mt != MobType::Boar) {
+                wants_to_move_right = true;
+            } else {
+                wants_to_jump = true;
+            }
         }
         position.x = (static_cast<int>(position.x) / level.tile_size + 1) * level.tile_size - (real_last_tile_type == Collision::SlabLeft ? level.tile_size / 2 : 0);
     }

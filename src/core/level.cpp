@@ -231,16 +231,21 @@ Level::Level(Game& game)
             player_spawn.y = start_obj.attribute("y").as_double();
         }
 
-        // Add mob spawnpoints
+        // Add mobs
         for (pugi::xml_node obj_node = objectgroup_node.child("object"); obj_node; obj_node = obj_node.next_sibling("object")) {
             std::string name = obj_node.attribute("name").value();
             Coords sp {
                 obj_node.attribute("x").as_double(),
                 obj_node.attribute("y").as_double()
             };
-            if (name == "Spawn Bee") mobs.emplace_back(sp, MobType::Bee);
-            else if (name == "Spawn Boar") mobs.emplace_back(sp, MobType::Boar);
-            else if (name == "Spawn Snail") mobs.emplace_back(sp, MobType::Snail);
+            if (name == "Spawn Bee") original_mobs.emplace_back(sp, MobType::Bee);
+            else if (name == "Spawn Boar") original_mobs.emplace_back(sp, MobType::Boar);
+            else if (name == "Spawn Snail") original_mobs.emplace_back(sp, MobType::Snail);
+        }
+
+        // Spawn mobs
+        for (auto m : original_mobs) {
+            mobs.emplace_back(m.coords, m.mt);
         }
     }
 
@@ -353,9 +358,16 @@ void Level::save() {
 
 
 void Level::reset(Game& game) {
+    // reset collectibles
     if (game.collecibles_layer.empty()) {
         collectible_layer = collectible_layer_original;
     } else {
         collectible_layer = { std::move(game.collecibles_layer), {1.0, 1.0}, 1.0 };
+    }
+
+    // Spawn mobs
+    mobs.clear();
+    for (auto m : original_mobs) {
+        mobs.emplace_back(m.coords, m.mt);
     }
 }

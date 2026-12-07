@@ -66,6 +66,11 @@ enum class Collectible {
     None
 };
 
+struct MobSpawn {
+    Coords coords;
+    MobType mt;
+};
+
 class Game;
 class Player;
 
@@ -99,6 +104,7 @@ class Level
         std::vector<Tileset> tilesets;
         std::vector<ImageLayer> image_layers;
         std::unordered_map<int, Animation> animated_tiles;
+        std::vector<MobSpawn> original_mobs;
 };
 
 #endif
