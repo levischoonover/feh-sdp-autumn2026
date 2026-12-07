@@ -195,6 +195,7 @@ class Mob {
   static constexpr double air_resistance = 0.0015;
   bool wants_to_move_right = true;
   bool wants_to_jump{};
+  long bee_patrol = 250;
 
   int player_detected_ticks = 0;
 

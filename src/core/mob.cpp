@@ -251,9 +251,10 @@ void Mob::tick(const Level& level, const Player& player) {
       velocity.x += position.x < player.position.x ? 0.002 : -0.002;
     else
       velocity.x +=
-          static_cast<int>(animation_frame / 500) % 2 == 0 ? 0.0015 : -0.0015;
+          static_cast<int>(bee_patrol / 500) % 2 == 0 ? 0.0015 : -0.0015;
     velocity.x += velocity.x * velocity.x * (velocity.x > 0 ? -1 : 1) * 0.005;
     facing_right = velocity.x > 0;
+    bee_patrol++;
   } else {
     velocity.x += (target_vel_x - velocity.x) * move_acceleration;
     if (input_up && on_ground) {

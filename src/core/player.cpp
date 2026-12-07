@@ -218,7 +218,7 @@ void Player::tick(Level& level, Game& game) {
     return tt;
   };
 
-  if (idx_at_coords(position) == -1) die();
+  if (!dead && idx_at_coords(position) == -1) die();
 
   if (input_dash && dash_remaining == 0) {
     dash_remaining = dash_ticks;
