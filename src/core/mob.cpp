@@ -11,6 +11,12 @@ FEHSound bounce2("level/sounds/bounce.wav");
 
 constexpr double EPSILON = 0.000001;
 
+double dist_squared(Coords a, Coords b) {
+    double xdist = (a.x - b.x) > 0 ? (a.x - b.x) : -(a.x - b.x);
+    double ydist = (a.y - b.y) > 0 ? (a.y - b.y) : -(a.y - b.y);
+    return xdist * xdist + ydist * ydist;
+}
+
 void load_fail3() {
     LCD.SetFontScale(0.5);
     LCD.WriteAt("Error loading level", 5, 5);
@@ -177,17 +183,26 @@ void Mob::tick(const Level& level, const Player& player) {
         target_vel_x = 0;
         player_detected_ticks--;
     }
-    const bool decelerating = target_vel_x < velocity.x ^ velocity.x < 0;
-    velocity.x += (target_vel_x - velocity.x) * move_acceleration;
-    if (input_up && on_ground) {
-        // Jump
-        if (velocity.y > -jump_strength) velocity.y = -jump_strength;
-        wants_to_jump = false;
+
+    if (mt == MobType::Bee) {
+        if (dist_squared(position, player.position) < 10000) velocity.y += position.y < player.position.y ? 0.003 : -0.003;
+        velocity.y += velocity.y * velocity.y * (velocity.y > 0 ? -1 : 1) * 0.005; // Air restistance
+        if (dist_squared(position, player.position) < 10000) velocity.x += position.x < player.position.x ? 0.003 : -0.003;
+        else velocity.x += static_cast<int>(animation_frame / 500) % 2 == 0 ? 0.0015 : -0.0015;
+        velocity.x += velocity.x * velocity.x * (velocity.x > 0 ? -1 : 1) * 0.005;
+        facing_right = velocity.x > 0;
     } else {
-        // Gravity
-        velocity.y += gravity;
-        // Air resistance
-        velocity.y += velocity.y * velocity.y * (velocity.y > 0 ? -1 : 1) * air_resistance;
+        velocity.x += (target_vel_x - velocity.x) * move_acceleration;
+        if (input_up && on_ground) {
+            // Jump
+            if (velocity.y > -jump_strength) velocity.y = -jump_strength;
+            wants_to_jump = false;
+        } else {
+            // Gravity
+            velocity.y += gravity;
+            // Air resistance
+            velocity.y += velocity.y * velocity.y * (velocity.y > 0 ? -1 : 1) * air_resistance;
+        }
     }
 
     

@@ -514,7 +514,7 @@
   <object id="2" name="Start" x="480" y="624">
    <point/>
   </object>
-  <object id="29" name="Spawn Bee" x="240" y="288">
+  <object id="29" name="Spawn Bee" x="432" y="576">
    <point/>
   </object>
   <object id="30" name="Spawn Boar" x="1136" y="608">
