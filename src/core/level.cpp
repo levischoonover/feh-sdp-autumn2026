@@ -9,6 +9,8 @@
 #include "game.h"
 #include "mob.h"
 
+class Player;
+
 Tigr* tigr_from_image_node(pugi::xml_node inode) {
     const std::string img_full_path = inode.attribute("source").value();
     const std::string img_path = "bin" + img_full_path.substr(img_full_path.find("/assets/"));
@@ -244,7 +246,7 @@ Level::Level(Game& game)
 
 }
 
-void Level::tick() {
+void Level::tick(const Player& player) {
     // Put any consumed double-jumps back
     if (!tile_replacement_queue.empty()) {
         TileReplacement trq_item = tile_replacement_queue.front();
@@ -256,7 +258,7 @@ void Level::tick() {
 
     // Tick mobs
     for (auto& mob : mobs) {
-        mob.tick(*this);
+        mob.tick(*this, player);
     }
 }
 

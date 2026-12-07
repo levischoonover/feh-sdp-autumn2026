@@ -61,7 +61,7 @@ int main(int, char* argv[]) {
                 respawn.play();
                 camera.y = player.position.y - LCD_HEIGHT / 2.0;
             }
-            level.tick();
+            level.tick(player);
             elapsed -= ms_per_tick;
 
             // Move camera

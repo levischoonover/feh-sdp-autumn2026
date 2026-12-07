@@ -3,12 +3,13 @@
 
 #include <vector>
 
-#include "tigr.h"
+#include <tigr.h>
+
 #include "types.h"
 
 
 class Level;
-
+class Player;
 
 enum class MobType {
     Bee,
@@ -21,12 +22,15 @@ enum class MobType {
 enum class AnimationStatusBee {
     Fly,
     Attack,
+    Die,
     last
 };
 
 enum class AnimationStatusBoar {
     Walk,
     Run,
+    Die,
+    Idle,
     last
 };
 
@@ -34,6 +38,7 @@ enum class AnimationStatusSnail {
     Walk,
     Hide,
     Unhide,
+    Die,
     last
 };
 
@@ -47,7 +52,7 @@ class Mob
 {
     public:
         Mob(Coords sp, MobType mt);
-        void tick(const Level& level);
+        void tick(const Level& level, const Player& player);
         void draw(const Coords& camera) const;
         Coords position;
         Coords size;
@@ -55,10 +60,19 @@ class Mob
         MobType mt;
 
         Coords velocity{};
-        static constexpr double move_speed = 0.72;
+        double move_speed;
         static constexpr double gravity = 0.028;
         int animation_frame = 0;
-        bool facing_right;
+        bool facing_right{};
+        bool on_ground{};
+        bool dead{};
+        bool really_dead{};
+        double jump_strength;
+        static constexpr double move_acceleration = 0.05;
+        static constexpr double air_resistance = 0.0015;
+        bool wants_to_move_right = true;
+
+        int player_detected_ticks = 0;
 
         size_t animation_index;
         size_t num_animations;
@@ -68,6 +82,7 @@ class Mob
         std::vector<int> animation_length;
         CoordsInt sprite_size;
         Coords draw_offset;
+        int dead_ticks;
 
 };
 

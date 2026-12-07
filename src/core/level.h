@@ -67,12 +67,13 @@ enum class Collectible {
 };
 
 class Game;
+class Player;
 
 class Level
 {
     public:
         Level(Game& game);
-        void tick();
+        void tick(const Player& player);
         void draw(Coords camera) const;
         int map_width; // in tiles
         std::vector<Collision> terrain_type;
@@ -92,6 +93,7 @@ class Level
         void reset(Game& game);
         void save();
         std::vector<Mob> mobs;
+        static constexpr double jump_pad_velocity = 3;
     private:
         std::vector<Layer> layers;
         std::vector<Tileset> tilesets;

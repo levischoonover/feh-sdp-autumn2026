@@ -1,7 +1,7 @@
 #include <FEHLCD.h>
 #include <FEHKeyboard.h>
 #include <FEHUtility.h>
-#include "FEHSound.h"
+#include <FEHSound.h>
 
 #include "player.h"
 
@@ -64,7 +64,6 @@ void Player::tick(Level& level, Game& game)
     if (dead) {
         animation_frame++;
         if (animation_frame >= dead_ticks) respawn = true;
-        if (animation_frame % 5 != 0) return; // Slo mo death
     }
 
     if (fall_hurt > 0) {
@@ -74,10 +73,10 @@ void Player::tick(Level& level, Game& game)
     }
 
     // Get keyboard input
-    const bool input_left = Keyboard.isPressed(KEY_LEFT) || Keyboard.isPressed(KEY_A) && !dead;
-    const bool input_right = Keyboard.isPressed(KEY_RIGHT) || Keyboard.isPressed(KEY_D) && !dead;
-    const bool input_up = Keyboard.isPressed(KEY_UP) || Keyboard.isPressed(KEY_W) && !dead;
-    const bool input_down = Keyboard.isPressed(KEY_DOWN) || Keyboard.isPressed(KEY_S) && !dead;
+    const bool input_left = (Keyboard.isPressed(KEY_LEFT) || Keyboard.isPressed(KEY_A)) && !dead;
+    const bool input_right = (Keyboard.isPressed(KEY_RIGHT) || Keyboard.isPressed(KEY_D)) && !dead;
+    const bool input_up = (Keyboard.isPressed(KEY_UP) || Keyboard.isPressed(KEY_W)) && !dead;
+    const bool input_down = (Keyboard.isPressed(KEY_DOWN) || Keyboard.isPressed(KEY_S)) && !dead;
     const bool input_dash = Keyboard.isPressed(KEY_SPACE) && !dead;
     if (input_left != input_right && !on_wall) facing_right = input_right;
 
@@ -282,14 +281,14 @@ void Player::tick(Level& level, Game& game)
     }
 
     if (this_tile_jump_pad) {
-        velocity.y = -jump_pad_velocity;
+        velocity.y = -level.jump_pad_velocity;
         post_jump_pad = true;
         bounce.setVolume(0.4);
         bounce.play();
     }
     tile_at_coords({position.x + size.x / 2, position.y + size.y - EPSILON});
     if (velocity.y == 0 && this_tile_jump_pad) {
-        velocity.y = -jump_pad_velocity;
+        velocity.y = -level.jump_pad_velocity;
         post_jump_pad = true;
         bounce.setVolume(0.4);
         bounce.play();
@@ -331,6 +330,20 @@ void Player::tick(Level& level, Game& game)
         touching_checkpoint = true;
     } else {
         touching_checkpoint = false;
+    }
+    
+    for (Mob mob : level.mobs) {
+
+        // Rectangle collision formula
+        if (
+            mob.position.x < position.x + size.x
+            && mob.position.x + mob.size.x > position.x
+            && mob.position.y < position.y + size.y
+            && mob.position.y + mob.size.y > position.y
+        ) {
+            velocity.y = -jump_strength;
+            die();
+        }
     }
 
     // Determine which animation

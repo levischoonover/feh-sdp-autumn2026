@@ -68,7 +68,6 @@ class Player
         static constexpr int dash_cooldown_ticks = 130;
         static constexpr double dash_vel = 1.6;
         static constexpr int dead_ticks = 300;
-        static constexpr double jump_pad_velocity = 2.7;
 
         AnimationStatus animation_status = AnimationStatus::Idle;
         int animation_frame = 0;
