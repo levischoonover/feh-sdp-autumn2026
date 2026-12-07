@@ -20,7 +20,7 @@ int main(int, char* argv[]) {
 
     // reset time and grab initial time
     ResetTime();
-    auto lastTime = TimeNowMSec();
+    auto last_time = TimeNowMSec();
     unsigned long elapsed = 0;
 
     Game game{argv[0]}; // Load game information from file
@@ -47,14 +47,27 @@ int main(int, char* argv[]) {
 
     if (Menu::MainMenu(game)) rebuild_after_reset();
 
+    FEHSound theme("level/sounds/theme.wav");
+    theme.setVolume(0.22);
+    constexpr unsigned long song_duration = 132.26667 * 1000;
+
+    theme.play();
+    auto song_started = TimeNowMSec();
+
     // Game loop
     while (true)
     {
         // Update time
         const auto now = TimeNowMSec();
-        elapsed += now - lastTime;
+        elapsed += now - last_time;
         elapsed = elapsed > 50 ? 50 : elapsed;
-        lastTime = now;
+        last_time = now;
+
+        // Music
+        if (now - song_started >= song_duration) {
+            theme.restart();
+            song_started = now;
+        }
 
         // Tick
         while (elapsed >= ms_per_tick) {
@@ -90,6 +103,17 @@ int main(int, char* argv[]) {
         game.draw(level);
         LCD.Update();
 
-        if (Keyboard.isPressed(KEY_ESCAPE) && Menu::PauseMenu(game)) rebuild_after_reset();
+        
+        if (Keyboard.isPressed(KEY_ESCAPE) || player.win_screen) {
+            theme.pause();
+            
+            if (Menu::PauseMenu(game, player.win_screen ? "You Win!" : "PAUSE MENU")) rebuild_after_reset();
+            player.win_screen = false;
+
+            theme.restart(); // Start from beginning
+            song_started = TimeNowMSec();
+            last_time = TimeNowMSec();
+            elapsed = 0;
+        }
     }
 }

@@ -26,4 +26,4 @@ make
 - Spikes: [Spikes](https://omniclause.itch.io/spikes)
 - Confetti: [OpenGameArt](https://opengameart.org/content/confetti-effect-spritesheet)
 - Other assets: [Asset pack](https://khaledpng.itch.io/16x16-2d-platformer-pixel-art-asset-pack)
-- Music: [Clockwork Crafter - Gareth Coker](https://www.youtube.com/watch?v=AuhxTzTXWgI)
+- Music: [Twenty Six O Eight-- Triple Digit](https://www.newgrounds.com/audio/listen/906563)

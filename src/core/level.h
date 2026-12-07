@@ -57,6 +57,7 @@ enum class Collision
     SlabRight,
     Jump,
     Checkpoint,
+    Win,
     None
 };
 
@@ -98,7 +99,7 @@ class Level
         void reset(Game& game);
         void save();
         std::vector<Mob> mobs;
-        static constexpr double jump_pad_velocity = 3;
+        static constexpr double jump_pad_velocity = 2.7;
     private:
         std::vector<Layer> layers;
         std::vector<Tileset> tilesets;

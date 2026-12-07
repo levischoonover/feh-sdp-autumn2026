@@ -90,6 +90,16 @@
    <property name="collision" value="checkpoint"/>
   </properties>
  </tile>
+ <tile id="114">
+  <properties>
+   <property name="collision" value="win"/>
+  </properties>
+ </tile>
+ <tile id="115">
+  <properties>
+   <property name="collision" value="win"/>
+  </properties>
+ </tile>
  <tile id="128">
   <properties>
    <property name="collision" value="checkpoint"/>
@@ -98,6 +108,16 @@
  <tile id="129">
   <properties>
    <property name="collision" value="checkpoint"/>
+  </properties>
+ </tile>
+ <tile id="130">
+  <properties>
+   <property name="collision" value="win"/>
+  </properties>
+ </tile>
+ <tile id="131">
+  <properties>
+   <property name="collision" value="win"/>
   </properties>
  </tile>
 </tileset>

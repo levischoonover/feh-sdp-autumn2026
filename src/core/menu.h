@@ -29,7 +29,7 @@ bool MainMenu(const Game& game);
 //          resumes playing.
 //
 // Author: Ryan Lin.
-bool PauseMenu(const Game& game);
+bool PauseMenu(const Game& game, const char* title = "PAUSE MENU");
 
 // Handler for the PLAY GAME box. Currently a stub: the actual gameplay
 // is driven by the game loop in main.cpp.
@@ -101,6 +101,8 @@ void ResetOption(const Game& game);
 //
 // Author: Ryan Lin.
 void QuitOption();
+
+bool Win(const Game& game);
 
 }  // namespace Menu
 

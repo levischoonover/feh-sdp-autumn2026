@@ -31,10 +31,13 @@ class Player
         Coords position;
         static constexpr Coords size{12, 12};
         bool respawn{};
+        bool win_screen{};
     private:
         Coords velocity{0, 0};
         int fall_hurt = 0;
         int dash_remaining = 0;
+        bool win{};
+        int win_ticks = 0;
         bool touching_checkpoint = true;
         bool up_input_consumed{};
         bool up_input_buffered{};

@@ -51,6 +51,13 @@ Player::Player(const Level& level, const Game& game)
 void Player::tick(Level& level, Game& game)
 {
 
+    if (win) win_ticks++;
+    if (win_ticks > 300) {
+        win_screen = true;
+        win = false;
+        win_ticks = 0;
+    }
+
     auto die = [&]() {
         dead = true;
         death.setVolume(0.3);
@@ -104,6 +111,10 @@ void Player::tick(Level& level, Game& game)
                 real_last_tile_type = tt;
             }
             return Collision::Block;
+        }
+        if (tt == Collision::Win) {
+            win = true;
+            return Collision::Checkpoint;
         }
         if (tt == Collision::Jump && static_cast<int>(coords.y) % level.tile_size >= level.tile_size - 1) this_tile_jump_pad = true;
         return tt;

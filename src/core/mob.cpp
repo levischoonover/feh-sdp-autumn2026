@@ -185,9 +185,9 @@ void Mob::tick(const Level& level, const Player& player) {
     }
 
     if (mt == MobType::Bee) {
-        if (dist_squared(position, player.position) < 10000) velocity.y += position.y < player.position.y ? 0.003 : -0.003;
+        if (dist_squared(position, player.position) < 14000) velocity.y += position.y < player.position.y ? 0.002 : -0.002;
         velocity.y += velocity.y * velocity.y * (velocity.y > 0 ? -1 : 1) * 0.005; // Air restistance
-        if (dist_squared(position, player.position) < 10000) velocity.x += position.x < player.position.x ? 0.003 : -0.003;
+        if (dist_squared(position, player.position) < 14000) velocity.x += position.x < player.position.x ? 0.002 : -0.002;
         else velocity.x += static_cast<int>(animation_frame / 500) % 2 == 0 ? 0.0015 : -0.0015;
         velocity.x += velocity.x * velocity.x * (velocity.x > 0 ? -1 : 1) * 0.005;
         facing_right = velocity.x > 0;
