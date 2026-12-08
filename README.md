@@ -15,6 +15,22 @@ make
 ./bin/game.out
 ```
 
+## Build and run (Windows)
+
+This project requires `make` and `g++` in order to build. If you don't have them installed, install it with MSYS2:
+
+```
+pacman -S --needed mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-make
+```
+
+Additionally, add `C:\msys64\ucrt64\bin` to your path.
+
+Then build:
+
+```
+mingw32-make
+```
+
 ## Style guideline
 
 - Use snake_case
